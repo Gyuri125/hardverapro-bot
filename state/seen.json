@@ -551,6 +551,24 @@
    "score": 65,
    "title": "3 ÉV GARI - MSI Thin A15 Gamer Laptop Ryzen 5 7535HS RTX 4050 6GB 16GB DDR5 144Hz"
   },
+  "7803351": {
+   "first_seen": "2026-12-02T07:01:56+00:00",
+   "notified_at": "2026-12-02T07:01:56+00:00",
+   "price": 250000,
+   "profile": "RTX 4050 / 3050 – 300 alatt",
+   "score": 64,
+   "title": "ACER NITRO 5 - Modern Gamer Laptop i5-13420H Rtx 4050 6GB 16GB DDR5 144Hz",
+   "url": "https://hardverapro.hu/apro/acer_nitro_5_modern_gamer_laptop_i5-13420h_rtx_405/friss.html"
+  },
+  "7803414": {
+   "first_seen": "2026-12-02T07:01:56+00:00",
+   "notified_at": "2026-12-02T07:01:56+00:00",
+   "price": 400000,
+   "profile": "RTX 5050 / 4060 – 400 alatt",
+   "score": 51,
+   "title": "ASUS ROG Strix G16 i7-13650HX RTX 4060 8GB 16GB DDR5 RAM+1TB",
+   "url": "https://hardverapro.hu/apro/asus_rog_strix_g16_i7-13650hx_rtx_4060_8gb_16gb_dd/friss.html"
+  },
   "7803531": {
    "first_seen": "2026-11-17T13:34:17+00:00",
    "notified_at": "2026-11-19T13:20:07+00:00",
@@ -1015,6 +1033,15 @@
    "title": "Nitro ANV15-51 15.6\" FHD IPS i5-13420H RTX 4050 16GB 512GB NVMe magyar vbill gar",
    "url": "https://hardverapro.hu/apro/nitro_anv15-51_15_6_fhd_ips_i5-13420h_rtx_4050_16g_5/friss.html"
   },
+  "7825928": {
+   "first_seen": "2026-12-02T07:01:56+00:00",
+   "notified_at": "2026-12-02T07:01:56+00:00",
+   "price": 399999,
+   "profile": "RTX 5060 / 5070 – 450 alatt",
+   "score": 82,
+   "title": "GARIS 2028.11! BRUTÁL ERŐ! MSI KATANA 15 HX/I7 14650HX/16 GB DDR5/RTX 5060 8 GB/ 1 TB SSD/QHD 165Hz",
+   "url": "https://hardverapro.hu/apro/garis_2028_11_brutal_ero_msi_katana_15_hx_i7_14650/friss.html"
+  },
   "7826148": {
    "first_seen": "2026-12-01T09:00:11+00:00",
    "notified_at": "2026-12-01T09:00:11+00:00",
@@ -1023,11 +1050,20 @@
    "score": 74,
    "title": "Lenovo Legion 5 Pro 16IAH7H (Glacier White) i5-12500H, RTX 3060 6GB, 16\" 2.5K 165Hz, 16GB DDR5, 51",
    "url": "https://hardverapro.hu/apro/lenovo_legion_5_pro_16iah7h_glacier_white_i5-12500/friss.html"
+  },
+  "7827103": {
+   "first_seen": "2026-12-02T07:01:56+00:00",
+   "notified_at": "2026-12-02T07:01:56+00:00",
+   "price": 285000,
+   "profile": "RTX 4050 / 3050 – 300 alatt",
+   "score": 58,
+   "title": "Laptop Asus tuf gaming a15",
+   "url": "https://hardverapro.hu/apro/laptop_asus_tuf_gaming_a15/friss.html"
   }
  },
  "meta": {
   "last_summary": "2026-11-29"
  },
- "updated_at": "2026-12-01T09:00:11+00:00",
+ "updated_at": "2026-12-02T07:01:56+00:00",
  "version": 1
 }
