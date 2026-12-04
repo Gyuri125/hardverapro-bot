@@ -5,8 +5,14 @@
    "confidence": 0.95,
    "evidence": "The laptop has a factory Hungarian QWERTZ layout with dedicated í, ő, and ű keys alongside an ISO Enter key.",
    "layout": "hu"
+  },
+  "ecd538e5338b6fe01f8a": {
+   "at": "2026-12-04T08:41:54+00:00",
+   "confidence": 1.0,
+   "evidence": "The keyboard has a standard German QWERTZ layout with Ä, Ö, Ü, ß, and Strg keys.",
+   "layout": "foreign"
   }
  },
- "updated_at": "2026-11-26T23:04:21+00:00",
+ "updated_at": "2026-12-04T08:41:54+00:00",
  "version": 1
 }
