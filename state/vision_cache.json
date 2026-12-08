@@ -1,5 +1,11 @@
 {
  "items": {
+  "04ee7be205c6fceac1da": {
+   "at": "2026-12-08T21:29:16+00:00",
+   "confidence": 0.99,
+   "evidence": "Standard US ANSI layout with a horizontal Enter key and no Hungarian accented characters.",
+   "layout": "foreign"
+  },
   "3e68d20c7d7802e730b1": {
    "at": "2026-12-05T02:06:02+00:00",
    "confidence": 0.0,
@@ -19,6 +25,6 @@
    "layout": "foreign"
   }
  },
- "updated_at": "2026-12-05T02:06:02+00:00",
+ "updated_at": "2026-12-08T21:29:16+00:00",
  "version": 1
 }
