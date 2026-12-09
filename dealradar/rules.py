@@ -7,7 +7,12 @@ import statistics
 from .config import MarketCompare, Profile, WatchedFilters
 from .models import Hit, Listing
 from .specs import brand as detect_brand
-from .specs import norm
+from .specs import norm, strip_boilerplate
+
+
+def _clean_text(listing: Listing) -> str:
+    desc = strip_boilerplate(listing.description)
+    return norm(f"{listing.title} {desc}".strip())
 
 
 # --------------------------------------------------------------------------
@@ -57,7 +62,7 @@ def passes_filters(listing: Listing, filters: WatchedFilters, *, final: bool = F
         if listing.specs.memory_gen < filters.min_memory_gen:
             return False
 
-    text = norm(listing.text)
+    text = _clean_text(listing)
     if filters.include_keywords and not any(norm(k) in text for k in filters.include_keywords):
         return False
     if any(norm(k) in text for k in filters.exclude_keywords):
@@ -76,8 +81,15 @@ def passes_filters(listing: Listing, filters: WatchedFilters, *, final: bool = F
 # --------------------------------------------------------------------------
 
 
-def _contains_any(text: str, keywords: list[str]) -> bool:
-    return any(norm(keyword) in text for keyword in keywords)
+def _keyword_matches(listing: Listing, text: str, keyword: str) -> bool:
+    nk = norm(keyword)
+    if nk == "oled":
+        return listing.specs.oled
+    return nk in text
+
+
+def _contains_any(listing: Listing, text: str, keywords: list[str]) -> bool:
+    return any(_keyword_matches(listing, text, keyword) for keyword in keywords)
 
 
 def _gpu_matches(listing: Listing, wanted: list[str]) -> bool:
@@ -118,12 +130,12 @@ def match_profile(listing: Listing, profile: Profile) -> tuple[bool, list[str]]:
     if not (profile.min_price <= listing.price <= upper):
         return False, []
 
-    text = norm(listing.text)
-    if profile.none_keywords and _contains_any(text, profile.none_keywords):
+    text = _clean_text(listing)
+    if profile.none_keywords and _contains_any(listing, text, profile.none_keywords):
         return False, []
-    if profile.all_keywords and not all(norm(k) in text for k in profile.all_keywords):
+    if profile.all_keywords and not all(_keyword_matches(listing, text, k) for k in profile.all_keywords):
         return False, []
-    if profile.any_keywords and not _contains_any(text, profile.any_keywords):
+    if profile.any_keywords and not _contains_any(listing, text, profile.any_keywords):
         return False, []
 
     specs = profile.specs
@@ -234,7 +246,16 @@ def _spec_points(listing: Listing) -> tuple[int, list[str]]:
         points += 3
         reasons.append("magyar billentyűzet")
 
-    return min(points, 20), reasons
+    if specs.gpu_tgp_w and specs.gpu_tgp_w >= 100:
+        points += 2
+        reasons.append(f"{specs.gpu_tgp_w}W GPU")
+    elif specs.low_tgp_model:
+        points -= 3
+        reasons.append(
+            f"alacsony TGP ({specs.gpu_tgp_w}W)" if specs.gpu_tgp_w else "alacsony TGP széria"
+        )
+
+    return max(-3, min(points, 20)), reasons
 
 
 def _price_points(price: int, target: int) -> tuple[int, float]:

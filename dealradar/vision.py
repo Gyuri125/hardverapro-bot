@@ -6,6 +6,7 @@ Opcionális réteg: csak akkor fut, ha van API-kulcs. A válaszokat a
 Támogatott providerek:
   - openai    (OpenAI és minden OpenAI-kompatibilis végpont, pl. OpenRouter)
   - anthropic (Claude)
+  - gemini    (Google AI Studio)
 
 A prompt szándékosan szigorú: ha a fotón nem látszik a billentyűzet,
 "unclear" a válasz, és a hirdetés megtartja a "nem derül ki" jelzést.
@@ -41,17 +42,22 @@ GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{mode
 MAX_IMAGE_BYTES = 6_000_000
 
 PROMPT = (
-    "You are inspecting photos of a used laptop to determine its keyboard layout.\n"
+    "You are inspecting photos of a used laptop to determine its keyboard layout "
+    "and visible physical condition.\n"
     "A Hungarian (HU) keyboard has these letters printed on the keycaps: "
     "á é í ó ö ő ú ü ű. The most reliable marker is a dedicated key with 'í' "
     "(long i), plus keys with 'ő' and 'ű'. A US or UK keyboard has none of these.\n"
     "Some laptops have Hungarian sticker overlays applied over a foreign keyboard; "
-    "if you see a sticker overlay, say so in the evidence.\n"
+    "set \"sticker\": true if you see keycap stickers or obvious aftermarket engraving.\n"
     "Judge only the keyboard legends. Ignore the Windows language and the seller text.\n"
     "If the keyboard is not visible, or the photo is too blurry to read the legends, "
     'answer "unclear".\n'
+    "Also note in \"condition_note\" (in short Hungarian, max 8 words, or empty string \"\" "
+    "if nothing notable) if you clearly see physical damage (scratches, dents, cracks, "
+    "missing keys, heavy wear) or if the original box/charger is clearly shown.\n"
     "Answer with JSON only, no markdown, no code fences:\n"
-    '{"layout":"hu|foreign|unclear","confidence":0.0,"evidence":"one short sentence"}'
+    '{"layout":"hu|foreign|unclear","confidence":0.0,"sticker":false,'
+    '"condition_note":"","evidence":"one short sentence"}'
 )
 
 
@@ -60,9 +66,20 @@ class VisionResult:
     layout: str  # "hu" | "foreign" | "unclear"
     confidence: float
     evidence: str = ""
+    sticker: bool = False
+    condition_note: str = ""
 
     def to_dict(self) -> dict:
-        return {"layout": self.layout, "confidence": self.confidence, "evidence": self.evidence}
+        data = {
+            "layout": self.layout,
+            "confidence": self.confidence,
+            "evidence": self.evidence,
+        }
+        if self.sticker:
+            data["sticker"] = True
+        if self.condition_note:
+            data["condition_note"] = self.condition_note
+        return data
 
     @classmethod
     def from_dict(cls, data: dict) -> "VisionResult":
@@ -70,10 +87,18 @@ class VisionResult:
             confidence = float(data.get("confidence") or 0.0)
         except (TypeError, ValueError):
             confidence = 0.0
+        sticker_raw = data.get("sticker")
+        sticker = (
+            sticker_raw
+            if isinstance(sticker_raw, bool)
+            else str(sticker_raw or "").strip().lower() in {"true", "1", "yes"}
+        )
         return cls(
             layout=str(data.get("layout") or "unclear").strip().lower(),
             confidence=max(0.0, min(1.0, confidence)),
             evidence=str(data.get("evidence") or "").strip()[:300],
+            sticker=sticker,
+            condition_note=str(data.get("condition_note") or "").strip()[:120],
         )
 
 
@@ -131,9 +156,9 @@ class VisionClient:
         if self.config.provider == "gemini":
             url = (
                 "https://generativelanguage.googleapis.com/v1beta/models/"
-                f"{self.config.model}?key={self.api_key}"
+                f"{self.config.model}"
             )
-            headers: dict = {}
+            headers: dict = {"x-goog-api-key": self.api_key}
         elif self.config.provider == "anthropic":
             url = f"https://api.anthropic.com/v1/models/{self.config.model}"
             headers = {"x-api-key": self.api_key, "anthropic-version": "2023-06-01"}
@@ -220,12 +245,19 @@ class VisionClient:
             log.warning("Gemini: egyik kép sem tölthető le")
             return None
 
-        endpoint = GEMINI_ENDPOINT.format(model=self.config.model) + f"?key={self.api_key}"
-        payload = {"contents": [{"parts": parts}]}
+        endpoint = GEMINI_ENDPOINT.format(model=self.config.model)
+        headers = {"x-goog-api-key": self.api_key or ""}
+        payload = {
+            "contents": [{"parts": parts}],
+            "generationConfig": {
+                "temperature": 0,
+                "responseMimeType": "application/json",
+            },
+        }
         return self._post(
             endpoint,
             payload,
-            {},
+            headers,
             lambda data: data["candidates"][0]["content"]["parts"][0]["text"],
         )
 

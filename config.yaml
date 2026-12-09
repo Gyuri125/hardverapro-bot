@@ -200,7 +200,7 @@ profiles:
     specs:
       min_ram_gb: 16
 
-  # 4) Érték-alapú: nagy RAM + nagy SSD olcsón (üzleti / nem gamer is)
+  # 7) Érték-alapú: nagy RAM + nagy SSD olcsón (üzleti / nem gamer is)
   #    A `strict: true` miatt csak akkor küldi, ha a 32 GB RAM és az
   #    1 TB SSD tényleg felismerhető a hirdetésből.
   - name: "Üzleti érték – 32 GB RAM + 1 TB SSD, 320 alatt"
@@ -246,7 +246,7 @@ market_compare:
 #
 #  Google AI Studio (ingyenes szint is van):
 #    provider: gemini
-#    model: gemini-2.5-flash
+#    model: gemini-3.8-flash
 #    api_key_env: GEMINI_API_KEY
 # ------------------------------------------------------------
 keyboard_vision:

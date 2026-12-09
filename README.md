@@ -8,7 +8,7 @@
 Serverless deal scanner for [Hardverapró](https://hardverapro.hu), the largest
 Hungarian classifieds marketplace.
 
-The bot runs on GitHub Actions three times a day, scores new laptop listings
+The bot runs on GitHub Actions four times a day, scores new laptop listings
 against configurable buyer profiles, enriches the shortlisted ads with hardware
 specifications and PassMark benchmarks, and delivers the matches to Discord.
 
@@ -37,7 +37,7 @@ webhook, stored as a GitHub Actions secret.
 ## How it works
 
 ```
-GitHub Actions (cron: 3 times a day)
+GitHub Actions (cron: 4 windows a day)
    |
    +-- fetch public category pages ......... dealradar/fetch.py
    +-- parse listing cards ................. dealradar/parse.py
@@ -164,17 +164,19 @@ Set the key as a repository secret (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or
 - **Description-level scan.** Shortlisted ads are opened to read the description,
   so defects ("törött", "javított", "vízkár") and specifications that only appear
   in the body text are caught.
-- **Market-relative pricing.** Besides the manual target price, the bot computes a
-  median price per GPU class from the current snapshot and rewards listings that
-  sit well below it.
+- **Market-relative pricing.** Besides the manual target price, the bot maintains a
+  rolling price history (`state/market_prices.json`) per GPU class across runs and
+  rewards listings that sit well below the market median.
 - **Benchmark enrichment.** PassMark CPU Mark for the processor and G3D Mark for
-  the laptop GPU variant, with a graceful fallback when the source is unavailable.
-- **Hardware-aware filtering.** Screen size (four detection methods), keyboard
-  layout (HU / foreign / unknown), OLED, warranty and condition.
-- **Keyboard layout from photos.** When the ad text does not state the layout, the
-  bot can send the listing photos to a vision model and look for Hungarian
-  keycap legends (`á é í ó ö ő ú ü ű`, especially `í`). Off by default; it
-  activates automatically when an API key is present.
+  the laptop GPU variant, cached persistently (`state/benchmarks_cache.json`) with
+  a graceful fallback when the source is unavailable.
+- **Hardware-aware filtering.** Screen size, GPU VRAM and TGP (wattage + low-TGP
+  chassis warnings), keyboard layout (HU / foreign / unknown), OLED, warranty,
+  seller reputation and condition.
+- **Keyboard layout & condition from photos.** When the ad text does not state the
+  layout, the bot can send the listing photos to a vision model to detect Hungarian
+  keycap legends (including sticker overlays) and visible condition notes. Off by
+  default; it activates automatically when an API key is present.
 - **Duplicate suppression.** A JSON state file records what has already been
   sent; a significant price drop re-notifies.
 - **No server.** Scheduling, execution and persistence are all handled by GitHub
@@ -433,7 +435,7 @@ adapts to the market without retraining or a price database.
 ## Magyar összefoglaló
 
 A `hardverapro-bot` egy Hardverapró-figyelő, ami GitHub Actionsön fut naponta
-háromszor, és Discordra küldi a beállított szempontok szerint jó árúnak számító
+négy idősávban, és Discordra küldi a beállított szempontok szerint jó árúnak számító
 laptopokat. A hirdetésekből kinyeri a processzort, videokártyát, memóriát,
 tárolót, kijelzőt és a billentyűzet kiosztását, PassMark-pontszámot rendel a
 CPU-hoz és a GPU-hoz, majd 0-100 közötti pontszámmal rangsorolja őket.

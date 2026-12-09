@@ -141,9 +141,9 @@ def test_price_drop_is_shown():
     hit.listing.price = 350_000
 
     fields = fields_of(build_embed(hit))
-    assert "ÁRCÖKKENÉS" in fields
-    assert "400 000 Ft" in fields["ÁRCÖKKENÉS"]
-    assert "12" in fields["ÁRCÖKKENÉS"]
+    assert "ÁRCSÖKKENÉS" in fields
+    assert "400 000 Ft" in fields["ÁRCSÖKKENÉS"]
+    assert "12" in fields["ÁRCSÖKKENÉS"]
 
 
 def test_suspicious_price_is_highlighted():

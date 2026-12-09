@@ -17,6 +17,9 @@ class Specs:
     """
 
     gpus: list[str] = field(default_factory=list)
+    gpu_vram_gb: int | None = None
+    gpu_tgp_w: int | None = None
+    low_tgp_model: bool = False
     cpu: str | None = None
     ram_gb: int | None = None
     storage_gb: int | None = None
@@ -162,8 +165,10 @@ class Listing:
     price: int | None = None
     seller: str = ""
     seller_rating: int = 0
+    seller_negative: int = 0
     seller_new: bool = False
     seller_meta: str = ""
+    watch_name: str = ""
     is_business: bool = False
     location: str = ""
     posted: str = ""

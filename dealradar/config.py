@@ -175,7 +175,7 @@ class VisionConfig:
     """Fotó alapú billentyűzet-felismerés beállításai."""
 
     enabled: str = "auto"  # auto | on | off  (auto: csak ha van API-kulcs)
-    provider: str = "openai"  # openai | anthropic
+    provider: str = "openai"  # openai | anthropic | gemini
     model: str = "gpt-4o-mini"
     api_key_env: str = "OPENAI_API_KEY"
     base_url: str = "https://api.openai.com/v1"

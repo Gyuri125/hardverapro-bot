@@ -43,20 +43,53 @@ STORAGE_LABEL_RE = re.compile(r"(?:NVMe|SSD|M\.2|PCIe)[^0-9]{0,10}(\d{1,4})\s*(G
 TB_RE = re.compile(r"\b(\d{1,2})\s*TB\b", re.I)
 GB_TOKEN_RE = re.compile(r"\b(\d{1,4})\s*(GB|TB)\b", re.I)
 
-HZ_RE = re.compile(r"\b(\d{2,3})\s*Hz\b", re.I)
+HZ_RE = re.compile(r"(?<![\d.])(\d{2,3})\s*Hz\b", re.I)
 MEMORY_RE = re.compile(r"\b(?:lp)?ddr\s?([345])(?:x)?\b", re.I)
-# Rövidített írásmód: "16G D5", "32G D4"
-MEMORY_SHORT_RE = re.compile(r"\b\d{1,3}\s?g\s?d([45])\b", re.I)
+# Rövidített írásmód: "16G D5", "32G D4", "16DD5"
+MEMORY_SHORT_RE = re.compile(r"\b\d{1,3}\s*(?:g\s*d|dd)([45])\b", re.I)
 NITS_RE = re.compile(r"\b(\d{3,4})\s*(?:nit|nits|cd/m2|cd/m²)\b", re.I)
 HDR_NITS_RE = re.compile(r"\bhdr\s*(\d{3,4})\b", re.I)
 GAMUT_RE = re.compile(r"\b(\d{2,3})\s*%\s*(srgb|dci-?p3|adobe\s*rgb|ntsc)\b", re.I)
-RAM_D5_RE = re.compile(r"\b(\d{1,3})\s?g\s?d[45]\b", re.I)
+RAM_D5_RE = re.compile(r"\b(\d{1,3})\s*(?:g\s*d|dd|ddr)[45]\b", re.I)
 WARRANTY_DATE_RE = re.compile(r"garanci\w*[^.\n]{0,40}?(20\d{2})[.\-/](\d{1,2})", re.I)
+WARRANTY_YEAR_RE = re.compile(r"garanci\w*[^.\n]{0,30}?(20\d{2})\s*-?\s*ig\b", re.I)
+WARRANTY_DATE_BEFORE_RE = re.compile(
+    r"\b(20\d{2})[.\-/](\d{1,2})\s*(?:-?\s*ig\s*)?(?:garanci\w*|gari\b|gar\b)", re.I
+)
+WARRANTY_YEAR_BEFORE_RE = re.compile(
+    r"\b(20\d{2})\s*-?\s*ig\s*(?:garanci\w*|gari\b|gar\b)", re.I
+)
 BATTERY_RE = re.compile(
     r"(?:akku|akkumul[áa]tor|battery)[^.\n]{0,30}?(\d{2,3}(?:[.,]\d)?)\s*%", re.I
 )
 DEFECT_RE = re.compile(
-    r"[^.\n]{0,60}(horpad|karcol|kop[áa]s|folt|reped|sérül|sertés)[^.\n]{0,60}", re.I
+    r"[^.\n]{0,60}(horpad|karc(?:os|ok|ol|\b)|kop[áa]s|folt|reped|s[ée]r[üu]l|"
+    r"pixel\s*hib|be[ée]g[ée]s|zsan[ée]r)[^.\n]{0,60}",
+    re.I,
+)
+GPU_VRAM_GDDR_RE = re.compile(r"\b(\d{1,2})\s*GB\s*GDDR\d\w*\b", re.I)
+GPU_VRAM_CTX_RE = re.compile(
+    r"\b(?:rtx|gtx|rx)\s*(?:studio\s*)?-?\s*[a-z]?\d{3,4}\s*(?:ti|super)?\s*"
+    r"(?:[\(\-\s/]+)(\d{1,2})\s*(?:g(?:b)?\b|(?=\s|/|$))",
+    re.I,
+)
+GPU_TGP_EXPLICIT_RE = re.compile(
+    r"(?:\btgp\b[^0-9\n]{0,12}(\d{2,3})\s*w\b|\b(\d{2,3})\s*w\s*\btgp\b)", re.I
+)
+GPU_TGP_NEAR_RE = re.compile(
+    r"\b(?:rtx|gtx|rx)\s*(?:studio\s*)?-?\s*[a-z]?\d{3,4}[^.\n]{0,30}?\b(\d{2,3})\s*w\b",
+    re.I,
+)
+LOW_TGP_CHASSIS_RE = re.compile(
+    r"\bmsi\s+(?:\d{2}\s+)?(?:thin|cyborg|gf63)\b|"
+    r"\b(?:thin\s+gf63|thin\s+15|thin\s+a15|cyborg\s+14|cyborg\s+15|cyborg\s+a1[345])\b",
+    re.I,
+)
+BOILERPLATE_RE = re.compile(
+    r"(?im)^\s*(?:tov[áa]bbi\s+(?:hirdet[ée]se|g[ée]pe|term[ée]ke|aj[áa]nlata|laptop)|"
+    r"egy[ée]b\s+(?:hirdet[ée]se|g[ée]pe|term[ée]ke|laptop)|"
+    r"k[íi]n[áa]latunk(?:ban)?\b|k[ée]szlet[üu]nk(?:[öo]n|ben)?\b|"
+    r"hasonl[óo]\s+g[ée]pe|n[ée]zd\s+meg\s+a\s+t[öo]bbi)"
 )
 
 _INTEL_YEAR = {6: 2016, 7: 2017, 8: 2018, 9: 2019, 10: 2020, 11: 2021, 12: 2022, 13: 2023, 14: 2024}
@@ -71,23 +104,40 @@ IRIS_RE = re.compile(r"\biris\s*xe\b", re.I)
 UHD_RE = re.compile(r"\b(?:intel\s+)?uhd\s+graphics\b", re.I)
 RADEON_IGPU_RE = re.compile(r"\bradeon\s+(\d{3}m)\b", re.I)
 SCREEN_RE = re.compile(
-    r"(\d{1,2}(?:[.,]\d)?)\s*(?:\"|”|''|inch\b|hüvelyk\b|col\b|-os\b)", re.I
+    r"(?<!\d)(\d{1,2}(?:[.,]\d)?)\s*(?:\"|”|''|'(?=\s|$)|inch\b|hüvelyk(?:es)?\b|col(?:os)?\b|-os\b)",
+    re.I,
+)
+# Csupasz képernyőméret kijelző-kontextusban: "15,6 FHD+", "16 2.5K", "15.6 IPS"
+SCREEN_DISPLAY_CTX_RE = re.compile(
+    r"(?<!\d)(1[2-7](?:[.,]\d)?)\s+(?:fhd\+?|full\s*hd|qhd\+?|wqhd|wuxga|wqxga|"
+    r"uhd|4k|2\.5k|2k|3k|ips|oled|mini[- ]?led|touch|érintő|kijelz)",
+    re.I,
 )
 
 # Modellszámból kiolvasható méret: 15ACH6H, 16IRH8, 15ARH7 (Lenovo-jelölés).
 # A kódban kell lennie számjegynek, különben a "16GB" is méretnek látszana.
 MODEL_CODE_SIZE_RE = re.compile(r"\b(1[2-7])[A-Z]{2,}\d[A-Z]{0,2}\b", re.I)
+# ASUS TUF modellkódok: FA507 / FX507 (15.6"), FA607 / FX607 (16"), FA707 / FX707 (17.3")
+ASUS_TUF_SIZE_RE = re.compile(r"\b(?:FA|FX)([567])0\d[A-Z0-9]{0,3}\b", re.I)
 # ASUS/ROG jelölés: F15, G15, A15, K15 (a betű és a szám egybe, vagy kötőjellel)
 MODEL_LETTER_SIZE_RE = re.compile(r"\b[AFGKM]-?(1[2-7])\b", re.I)
-# Családnév + méret: "Zenbook 14", "IdeaPad 5 15", "MacBook Air 13"
+# Családnév + méret: "Zenbook 14", "IdeaPad 5 15", "MacBook Air 13", "Katana 15HX"
 _FAMILIES = (
     r"zenbook|vivobook|swift|aspire|ideapad|thinkbook|thinkpad|yoga|pavilion|victus|"
     r"macbook air|macbook pro|legion|loq|katana|cyborg|modern|prestige|stealth|raider|"
     r"zephyrus|strix|tuf|nitro|omen|envy|spectre|surface laptop|gram|expertbook|"
-    r"probook|elitebook|precision|latitude|vostro|inspiron|xps"
+    r"probook|elitebook|precision|latitude|vostro|inspiron|xps|alienware|predator|"
+    r"helios|bravo|pulse|crosshair|vector|titan|thin|aorus|aero|blade|gigabyte|rog"
 )
 FAMILY_SIZE_RE = re.compile(
-    rf"\b(?:{_FAMILIES})\b(?:\s+(?:[a-z]{{1,8}}|\d{{1,2}})){{0,2}}\s+(1[2-7])\b", re.I
+    rf"\b(?:{_FAMILIES})\b(?:\s+(?:[a-z]{{1,8}}|\d{{1,2}})){{0,2}}\s+(1[2-7])(?:hx|hs|h|x)?\b",
+    re.I,
+)
+# Márka + méret + család: "Dell 14 Latitude 7450", "Lenovo 14 Yoga Slim7", "MSI 15 Cyborg"
+BRAND_SIZE_RE = re.compile(
+    rf"\b(?:dell|lenovo|msi|hp|asus|acer|gigabyte|razer|samsung|lg|huawei)\s+"
+    rf"(1[2-7](?:[.,]\d)?)\s+(?:{_FAMILIES})\b",
+    re.I,
 )
 
 OLED_RE = re.compile(r"\boled\b", re.I)
@@ -96,15 +146,17 @@ OLED_RE = re.compile(r"\boled\b", re.I)
 FOREIGN_KB_RE = re.compile(
     r"(kulfoldi billentyu|nem magyar billentyu|nemet billentyu|us billentyu|"
     r"uk billentyu|angol billentyu|amerikai billentyu|amerikai kiosztas|"
-    r"usa billentyu|us layout|uk layout|english keyboard|"
-    r"\b(?:angol|nemet|francia|olasz|spanyol|orosz|ukran|uk|us|de|amerikai|usa)\s+kiosztas|"
-    r"billentyuzet\s*[:\-]\s*(?:angol|nemet|us|uk|francia|olasz|spanyol|orosz|amerikai)\b|"
-    r"kiosztas\s*:\s*(?:us|uk|de|nemet|angol|kulfoldi))"
+    r"usa billentyu|eu billentyu|svajci billentyu|us layout|uk layout|english keyboard|"
+    r"\b(?:angol|nemet|francia|olasz|spanyol|orosz|ukran|uk|us|de|eu|nordic|svajci|amerikai|usa)\s+(?:kiosztas|bill\.?\b)|"
+    r"\bqwerty\b|"
+    r"billentyuzet\s*[:\-]\s*(?:angol|nemet|us|uk|eu|nordic|svajci|francia|olasz|spanyol|orosz|amerikai)\b|"
+    r"kiosztas\s*:\s*(?:us|uk|de|eu|nordic|nemet|angol|kulfoldi))"
 )
 HU_KB_RE = re.compile(
-    r"(magyar billentyu|magyar kiosztas|magyar bill\.|magyar keyboard|"
-    r"hun billentyu|hu billentyu|magyarra lezerezve|magyarra lezerezett|"
-    r"\bhungarian keyboard\b|\bhungarian layout\b|\bHUN\b)"
+    r"(magyar billentyu|magyar kiosztas|magyar v?bill\.?\b|magyar keyboard|"
+    r"hun billentyu|hu billentyu|hu kiosztas|hun kiosztas|"
+    r"magyarra lezerezve|magyarra lezerezett|"
+    r"\bhungarian keyboard\b|\bhungarian layout\b|\bhun\b)"
 )
 # "Magyar, háttérvilágításos billentyűzet" – a magyar szó a billentyűzet előtt
 HU_NEAR_KB_RE = re.compile(r"\bmagyar\b[^.\n]{0,30}\bbillentyu")
@@ -134,6 +186,65 @@ def norm(text: str) -> str:
     text = "".join(ch for ch in text if unicodedata.category(ch) != "Mn")
     text = text.replace("đ", "d")
     return re.sub(r"\s+", " ", text).strip()
+
+
+def strip_boilerplate(text: str) -> str:
+    """Levágja a bolti hirdetések végén lévő 'további gépeink / kínálatunk' blokkot."""
+    if not text:
+        return ""
+    match = BOILERPLATE_RE.search(text)
+    if match and match.start() >= 40:
+        return text[: match.start()].rstrip()
+    return text
+
+
+def _has_oled(text: str) -> bool:
+    for match in OLED_RE.finditer(text):
+        before = norm(text[max(0, match.start() - 14) : match.start()])
+        if re.search(r"\b(nem|nincs|mentes)\b\s*$", before):
+            continue
+        return True
+    return False
+
+
+_VRAM_VALUES = {4, 6, 8, 12, 16, 24}
+
+
+def _find_gpu_vram(text: str) -> int | None:
+    match = GPU_VRAM_GDDR_RE.search(text)
+    if match:
+        value = int(match.group(1))
+        if value in _VRAM_VALUES:
+            return value
+    match = GPU_VRAM_CTX_RE.search(text)
+    if match:
+        value = int(match.group(1))
+        if value in _VRAM_VALUES:
+            return value
+    return None
+
+
+def _find_gpu_tgp(text: str) -> int | None:
+    for regex in (GPU_TGP_EXPLICIT_RE, GPU_TGP_NEAR_RE):
+        for match in regex.finditer(text):
+            raw = match.group(1) or (match.group(2) if match.lastindex and match.lastindex >= 2 else None)
+            if not raw:
+                continue
+            after = norm(text[match.end() : match.end() + 20])
+            if re.search(r"^\s*(?:tolto|tap|adapter|akku|wh\b|pd\b)", after):
+                continue
+            watts = int(raw)
+            if 35 <= watts <= 185:
+                return watts
+    return None
+
+
+def _is_low_tgp_model(text: str, gpus: list[str], tgp_w: int | None) -> bool:
+    if not gpus or not gpus[0].startswith(("rtx", "gtx", "rx")):
+        return False
+    if tgp_w is not None:
+        return tgp_w <= 55
+    return bool(LOW_TGP_CHASSIS_RE.search(text))
 
 
 def _find_gpus(text: str, limit: int = 3) -> list[str]:
@@ -273,7 +384,10 @@ def _find_storage(text: str, title: str) -> int | None:
     for value, unit, _, _ in tokens:
         if unit == "GB" and value in STORAGE_VALUES and value >= 240:
             return value
-    # rövidítés: "512G", "1T" (csak tárolásra jellemző méretnél)
+    # rövidítés: "512G", "1T", "2T" (csak tárolásra jellemző méretnél)
+    for match in re.finditer(r"\b([1248])\s?t\b", title, re.I):
+        if _context_ok(title, match.start(), match.end()):
+            return int(match.group(1)) * 1024
     for match in re.finditer(r"\b(\d{2,4})\s?g\b", title, re.I):
         value = int(match.group(1))
         if value in STORAGE_VALUES and value >= 240:
@@ -282,7 +396,7 @@ def _find_storage(text: str, title: str) -> int | None:
 
 
 def _find_screen(text: str, allow_model_heuristics: bool = True) -> float | None:
-    # 1) kifejezett hüvelyk: 15,6", 14 col, 16 hüvelyk, 14"-os
+    # 1) kifejezett hüvelyk: 15,6", 14 col, 16 colos, 16 hüvelykes, 14"-os
     for match in SCREEN_RE.finditer(text):
         raw = match.group(1).replace(",", ".")
         try:
@@ -290,6 +404,16 @@ def _find_screen(text: str, allow_model_heuristics: bool = True) -> float | None
         except ValueError:  # pragma: no cover
             continue
         if 10.0 <= value <= 20.0:
+            return value
+
+    # 1b) csupasz méret kijelző-kontextusban: "15,6 FHD+", "16 2.5K", "15.6 IPS"
+    for match in SCREEN_DISPLAY_CTX_RE.finditer(text):
+        raw = match.group(1).replace(",", ".")
+        try:
+            value = float(raw)
+        except ValueError:  # pragma: no cover
+            continue
+        if 12.0 <= value <= 18.0:
             return value
 
     # A modell-alapú tippek (15ACH6H, F15, "MacBook Pro 15") csak a címre
@@ -307,7 +431,17 @@ def _find_screen(text: str, allow_model_heuristics: bool = True) -> float | None
     if match:
         return float(match.group(1))
 
-    # 4) családnév + méret: "Zenbook 14", "IdeaPad 5 15", "MacBook Air 13"
+    # 3b) ASUS TUF modellkód: FA507 / FX507 (15.6"), FA607 (16"), FA707 (17.3")
+    match = ASUS_TUF_SIZE_RE.search(text)
+    if match:
+        return {"5": 15.6, "6": 16.0, "7": 17.3}[match.group(1)]
+
+    # 4) márka + méret + család: "Dell 14 Latitude", "Lenovo 14 Yoga", "MSI 15 Cyborg"
+    match = BRAND_SIZE_RE.search(text)
+    if match:
+        return float(match.group(1).replace(",", "."))
+
+    # 5) családnév + méret: "Zenbook 14", "IdeaPad 5 15", "Katana 15HX"
     match = FAMILY_SIZE_RE.search(text)
     if match:
         return float(match.group(1))
@@ -421,9 +555,13 @@ def _find_notes(text: str) -> list[str]:
     """Fontos részletek a leírásból: garancia, akku, hibák, tartozékok."""
     notes: list[str] = []
 
-    warranty = WARRANTY_DATE_RE.search(text)
+    warranty = WARRANTY_DATE_RE.search(text) or WARRANTY_DATE_BEFORE_RE.search(text)
     if warranty:
         notes.append(f"garancia {warranty.group(1)}.{int(warranty.group(2)):02d}-ig")
+    else:
+        w_year = WARRANTY_YEAR_RE.search(text) or WARRANTY_YEAR_BEFORE_RE.search(text)
+        if w_year:
+            notes.append(f"garancia {w_year.group(1)}-ig")
 
     battery = BATTERY_RE.search(text)
     if battery:
@@ -433,8 +571,11 @@ def _find_notes(text: str) -> list[str]:
         sentence = defect.group(0).strip(" .,;")
         keyword = defect.group(1).lower()
         index = sentence.lower().find(keyword)
-        before = sentence.lower()[max(0, index - 12) : index]
+        before = norm(sentence[max(0, index - 16) : index])
+        after = norm(sentence[index + len(keyword) : index + len(keyword) + 12])
         if re.search(r"\b(nem|nincs|mentes)\b", before):
+            continue
+        if after.startswith("mentes") or re.search(r"mentes\b", norm(sentence[index : index + 20])):
             continue
         notes.append(sentence[:90])
         break
@@ -457,9 +598,12 @@ def extract(text: str, title: str | None = None) -> Specs:
     """Specifikációk kinyerése a címből + leírásból."""
     text = _TRADEMARK_RE.sub("", text)
     title = _TRADEMARK_RE.sub("", title if title is not None else text)
-    keyboard = _find_keyboard(text, title)
     # A cím a legmegbízhatóbb: bolt-hirdetések leírásában sok más gép szerepel.
-    description = text[len(title) :] if text.startswith(title) else text
+    raw_description = text[len(title) :] if text.startswith(title) else text
+    description = strip_boilerplate(raw_description)
+    clean_text = f"{title} {description}".strip() if text.startswith(title) else strip_boilerplate(text)
+
+    keyboard = _find_keyboard(clean_text, title)
     cpu = _find_cpu(title)
     if not cpu or cpu[:1].isdigit():
         # A címben csak típusszám van (pl. "12600HX"): ha a leírásban ott a
@@ -469,13 +613,16 @@ def extract(text: str, title: str | None = None) -> Specs:
             cpu = full
         elif not cpu:
             cpu = full
-    gpus = _find_gpus(title) or _find_gpus(text)
-    screen = _find_screen(title) or _find_screen(text, allow_model_heuristics=False)
-    storage = _find_storage(title, title) or _find_storage(text, title)
-    ram = _find_ram(title, title) or _find_ram(text, title)
+    gpus = _find_gpus(title) or _find_gpus(clean_text)
+    gpu_vram = _find_gpu_vram(title) or _find_gpu_vram(clean_text)
+    gpu_tgp = _find_gpu_tgp(title) or _find_gpu_tgp(clean_text)
+    low_tgp = _is_low_tgp_model(clean_text, gpus, gpu_tgp)
+    screen = _find_screen(title) or _find_screen(clean_text, allow_model_heuristics=False)
+    storage = _find_storage(title, title) or _find_storage(clean_text, title)
+    ram = _find_ram(title, title) or _find_ram(clean_text, title)
 
-    nits_match = NITS_RE.search(text) or HDR_NITS_RE.search(text)
-    gamut_match = GAMUT_RE.search(text)
+    nits_match = NITS_RE.search(clean_text) or HDR_NITS_RE.search(clean_text)
+    gamut_match = GAMUT_RE.search(clean_text)
     nits = int(nits_match.group(1)) if nits_match else None
     gamut: str | None = None
     if gamut_match:
@@ -485,22 +632,25 @@ def extract(text: str, title: str | None = None) -> Specs:
 
     return Specs(
         gpus=gpus,
+        gpu_vram_gb=gpu_vram,
+        gpu_tgp_w=gpu_tgp,
+        low_tgp_model=low_tgp,
         cpu=cpu,
         cpu_year=_cpu_year(cpu),
-        memory_gen=_memory_gen(text),
+        memory_gen=_memory_gen(clean_text),
         nits=nits,
         gamut=gamut,
-        notes=_find_notes(text),
+        notes=_find_notes(clean_text),
         ram_gb=ram,
         storage_gb=storage,
-        refresh_hz=_find_refresh(text),
+        refresh_hz=_find_refresh(clean_text),
         screen_inch=screen,
-        oled=bool(OLED_RE.search(text)),
+        oled=_has_oled(clean_text),
         keyboard=keyboard.layout,
         keyboard_source=keyboard.source,
         keyboard_note=keyboard.note,
-        is_new=_is_new(text),
-        warranty=_has_warranty(text),
+        is_new=_is_new(clean_text),
+        warranty=_has_warranty(clean_text),
     )
 
 

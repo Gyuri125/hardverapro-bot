@@ -95,22 +95,37 @@ def gpu_capability(score: int) -> str:
 
 
 def _gpu_field(hit: Hit) -> str:
-    if not hit.listing.specs.gpus:
+    specs = hit.listing.specs
+    if not specs.gpus:
         return "–"
-    name = _label(hit.listing.specs.gpus[0].upper())
+    name = _label(specs.gpus[0].upper())
+    meta: list[str] = []
+    if specs.gpu_vram_gb:
+        meta.append(f"{specs.gpu_vram_gb} GB")
+    if specs.gpu_tgp_w:
+        meta.append(f"{specs.gpu_tgp_w}W")
+    suffix = f" ({' · '.join(meta)})" if meta else ""
+
     if hit.gpu_bench:
-        value = f"[{name}]({hit.gpu_bench.url})\nG3D Mark: **{_markdown_number(hit.gpu_bench.score)}**"
+        value = f"[{name}]({hit.gpu_bench.url}){suffix}\nG3D Mark: **{_markdown_number(hit.gpu_bench.score)}**"
         capability = gpu_capability(hit.gpu_bench.score)
         if capability:
             value += f"\n{capability}"
-        return value
-    return name
+    else:
+        value = f"{name}{suffix}"
+
+    if specs.low_tgp_model:
+        tgp_txt = f"{specs.gpu_tgp_w}W" if specs.gpu_tgp_w else "45W széria"
+        value += f"\n**alacsony TGP ({tgp_txt})**"
+    return value
 
 
 def _keyboard_field(hit: Hit) -> str:
     specs = hit.listing.specs
     if specs.keyboard == "hu":
         if specs.keyboard_source == "photo":
+            if specs.keyboard_note == "matricás":
+                return "magyar matrica (fotó alapján)"
             return "magyar (fotó alapján)"
         if specs.keyboard_note == "matricás":
             return "magyar matrica (nem gyári)"
@@ -149,7 +164,7 @@ def _screen_field(hit: Hit) -> str | None:
         sign = "+" if hit.gamut_delta_pct >= 0 else ""
         value += (
             f"\n**{sign}{hit.gamut_delta_pct:.0f}%** színtartomány a te "
-            f"{hit.reference_srgb}% sRGB-det képest"
+            f"{hit.reference_srgb}% sRGB-dhez képest"
         )
     return value
 
@@ -163,6 +178,8 @@ def build_embed(hit: Hit) -> dict:
         seller += f" ({listing.seller_rating:+d})"
     if listing.is_business:
         seller += " · üzlet"
+    if listing.seller_negative > 0:
+        seller += f"\n**{listing.seller_negative} negatív értékelés**"
     if listing.seller_new:
         seller += "\n**új fiók – fokozott óvatosság**"
     elif not listing.seller_rating and not listing.is_business:
@@ -190,7 +207,7 @@ def build_embed(hit: Hit) -> dict:
     screen_value = _screen_field(hit)
     if screen_value:
         fields.insert(
-            5, {"name": "Kijelző", "value": _truncate(screen_value, 1024), "inline": True}
+            6, {"name": "Kijelző", "value": _truncate(screen_value, 1024), "inline": False}
         )
 
     if hit.suspiciously_cheap and listing.price and hit.market_median:
@@ -212,7 +229,7 @@ def build_embed(hit: Hit) -> dict:
         fields.insert(
             0,
             {
-                "name": "ÁRCÖKKENÉS",
+                "name": "ÁRCSÖKKENÉS",
                 "value": f"{format_huf(hit.previous_price)} → **{format_huf(listing.price)}**{drop}",
                 "inline": False,
             },
@@ -250,7 +267,7 @@ def build_embed(hit: Hit) -> dict:
             }
         )
 
-    return {
+    embed: dict = {
         "title": _truncate(listing.title, 250),
         "url": listing.url_abs,
         "description": _truncate(" · ".join(details), 400),
@@ -265,6 +282,9 @@ def build_embed(hit: Hit) -> dict:
         "footer": {"text": _truncate(f"Hardverapró · {listing.posted or 'ismeretlen időpont'}", 200)},
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
+    if listing.images:
+        embed["thumbnail"] = {"url": listing.images[0]}
+    return embed
 
 
 def send_summary(webhook: str, day: str, items: list[dict], *, dry_run: bool = False) -> int:
@@ -298,8 +318,16 @@ def send_summary(webhook: str, day: str, items: list[dict], *, dry_run: bool = F
 
 
 def _post(session: requests.Session, webhook: str, payload: dict) -> None:
+    last_exc: Exception | None = None
     for attempt in range(1, 4):
-        response = session.post(webhook, json=payload, timeout=20)
+        try:
+            response = session.post(webhook, json=payload, timeout=20)
+        except requests.RequestException as exc:
+            last_exc = exc
+            log.warning("Discord hálózati hiba (%s/3): %s", attempt, exc)
+            if attempt < 3:
+                time.sleep(2**attempt)
+            continue
         if response.status_code in (200, 204):
             return
         if response.status_code == 429:
@@ -312,6 +340,8 @@ def _post(session: requests.Session, webhook: str, payload: dict) -> None:
             continue
         # Egyéb hiba: ne próbáljuk végtelenül
         raise RuntimeError(f"Discord hiba {response.status_code}: {response.text[:300]}")
+    if last_exc is not None:
+        raise RuntimeError(f"Discord hálózati hiba: {last_exc}") from last_exc
     raise RuntimeError("Discord: túl sok próbálkozás (rate limit)")
 
 

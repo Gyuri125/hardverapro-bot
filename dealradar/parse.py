@@ -50,6 +50,20 @@ def parse_rating(text: str | None) -> int:
     return int(match.group(1)) if match else 0
 
 
+def parse_negative_rating(text: str | None) -> int:
+    """'18 pozitív, 2 negatív értékelés' -> 2, '+50 / -2' -> 2."""
+    if not text:
+        return 0
+    cleaned = text.replace("\u00a0", " ").lower()
+    match = re.search(r"(\d+)\s+negat[íi]v", cleaned)
+    if match:
+        return int(match.group(1))
+    match = re.search(r"/\s*-(\d+)", cleaned)
+    if match:
+        return int(match.group(1))
+    return 0
+
+
 def page_url(base: str, page_index: int) -> str:
     """0 -> az alap URL, 1 -> ?offset=100, 2 -> ?offset=200 ..."""
     if page_index <= 0:
@@ -91,7 +105,14 @@ def parse_list_page(html: str, page_url_: str = "") -> list[Listing]:
         seller = seller_el.get_text(" ", strip=True) if seller_el else ""
 
         rating_el = item.select_one(".uad-rating")
-        rating = parse_rating(rating_el.get_text(" ", strip=True) if rating_el else None)
+        rating_text = rating_el.get_text(" ", strip=True) if rating_el else None
+        rating = parse_rating(rating_text)
+        neg_el = item.select_one(".uad-rating-negative")
+        seller_negative = (
+            abs(parse_rating(neg_el.get_text(" ", strip=True)))
+            if neg_el is not None
+            else parse_negative_rating(rating_text)
+        )
 
         location_el = item.select_one(".uad-cities")
         location = location_el.get_text(" ", strip=True) if location_el else ""
@@ -119,6 +140,7 @@ def parse_list_page(html: str, page_url_: str = "") -> list[Listing]:
                 price=price,
                 seller=seller,
                 seller_rating=rating,
+                seller_negative=seller_negative,
                 is_business=is_business,
                 location=location,
                 posted=posted,
@@ -193,6 +215,7 @@ def parse_detail_page(html: str) -> dict:
         )
     data["seller_meta"] = seller_meta
     data["seller_new"] = seller_new
+    data["seller_negative"] = parse_negative_rating(seller_meta)
 
     images: list[str] = []
     for anchor in soup.select(".carousel-item a[href]"):
@@ -224,6 +247,9 @@ def enrich(listing: Listing, detail: dict) -> Listing:
     listing.shipping = bool(detail.get("shipping")) or listing.shipping
     listing.seller_new = bool(detail.get("seller_new")) or listing.seller_new
     listing.seller_meta = detail.get("seller_meta") or listing.seller_meta
+    listing.seller_negative = max(
+        listing.seller_negative, int(detail.get("seller_negative") or 0)
+    )
     images = detail.get("images") or []
     if images:
         listing.images = list(images)

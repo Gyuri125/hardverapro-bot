@@ -9,10 +9,13 @@ kihagyja a pontszámot – a találat ettől még kimegy.
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from html import unescape
+from pathlib import Path
 from urllib.parse import quote_plus
 
 from .fetch import FetchError, Fetcher
@@ -88,14 +91,101 @@ def gpu_queries(gpu: str) -> list[str]:
     return [up]
 
 
-class Benchmarks:
-    """PassMark lekérdezések, futáson belüli cache-el."""
+class BenchmarkCache:
+    """Tartós PassMark cache lemezre (30 napos lejárattal)."""
 
-    def __init__(self, fetcher: Fetcher, max_lookups: int = 24) -> None:
+    def __init__(self, path: str | Path, retention_days: int = 30) -> None:
+        self.path = Path(path)
+        self.retention_days = retention_days
+        self.items: dict[str, dict] = {}
+        self.dirty = False
+
+    def load(self) -> None:
+        if not self.path.exists():
+            self.items = {}
+            return
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            self.items = {}
+            return
+        items = data.get("items") if isinstance(data, dict) else None
+        self.items = items if isinstance(items, dict) else {}
+
+    def save(self) -> None:
+        if not self.dirty:
+            return
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "version": 1,
+            "updated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+            "items": self.items,
+        }
+        self.path.write_text(
+            json.dumps(payload, ensure_ascii=False, indent=1, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        self.dirty = False
+
+    def prune(self) -> None:
+        cutoff = datetime.now(timezone.utc) - timedelta(days=self.retention_days)
+        for url, entry in list(self.items.items()):
+            try:
+                seen = datetime.fromisoformat(entry.get("at", ""))
+            except ValueError:
+                del self.items[url]
+                self.dirty = True
+                continue
+            if seen < cutoff:
+                del self.items[url]
+                self.dirty = True
+
+    def get(self, url: str) -> BenchResult | None:
+        entry = self.items.get(url)
+        if not entry:
+            return None
+        score = entry.get("score")
+        if not isinstance(score, int) or score <= 0:
+            return None
+        return BenchResult(
+            name=str(entry.get("name") or ""),
+            score=score,
+            url=url,
+            kind=str(entry.get("kind") or "cpu"),
+        )
+
+    def put(self, url: str, result: BenchResult) -> None:
+        self.items[url] = {
+            "name": result.name,
+            "score": result.score,
+            "kind": result.kind,
+            "at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(),
+        }
+        self.dirty = True
+
+
+class Benchmarks:
+    """PassMark lekérdezések, futáson belüli és opcionális tartós cache-el."""
+
+    def __init__(
+        self,
+        fetcher: Fetcher,
+        max_lookups: int = 24,
+        cache_path: str | Path | None = None,
+    ) -> None:
         self.fetcher = fetcher
         self.max_lookups = max_lookups
         self._cache: dict[str, BenchResult | None] = {}
         self._requests = 0
+        self._disk_cache: BenchmarkCache | None = None
+        if cache_path is not None:
+            self._disk_cache = BenchmarkCache(cache_path)
+            self._disk_cache.load()
+            self._disk_cache.prune()
+
+    def save_cache(self) -> None:
+        if self._disk_cache is not None:
+            self._disk_cache.save()
 
     # ------------------------------------------------------------------
     def _get(self, url: str) -> str | None:
@@ -111,6 +201,11 @@ class Benchmarks:
     def _lookup(self, url: str, score_re: re.Pattern[str], kind: str) -> BenchResult | None:
         if url in self._cache:
             return self._cache[url]
+        if self._disk_cache is not None:
+            cached = self._disk_cache.get(url)
+            if cached is not None:
+                self._cache[url] = cached
+                return cached
 
         html = self._get(url)
         result: BenchResult | None = None
@@ -126,6 +221,8 @@ class Benchmarks:
                     kind=kind,
                 )
         self._cache[url] = result
+        if result is not None and self._disk_cache is not None:
+            self._disk_cache.put(url, result)
         return result
 
     # ------------------------------------------------------------------
