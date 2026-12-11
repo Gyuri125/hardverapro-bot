@@ -6,6 +6,18 @@
    "name": "AMD Ryzen 5 7640HS",
    "score": 22670
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+5+8645HS": {
+   "at": "2026-12-11T02:43:38+00:00",
+   "kind": "cpu",
+   "name": "AMD Ryzen 5 8645HS",
+   "score": 21894
+  },
+  "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+7+260": {
+   "at": "2026-12-11T02:43:32+00:00",
+   "kind": "cpu",
+   "name": "AMD Ryzen 7 260",
+   "score": 27868
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i5-1135G7": {
    "at": "2026-12-09T18:28:31+00:00",
    "kind": "cpu",
@@ -18,13 +30,25 @@
    "name": "Intel Core i7-13650HX",
    "score": 29794
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i7-14650HX": {
+   "at": "2026-12-11T02:43:35+00:00",
+   "kind": "cpu",
+   "name": "Intel Core i7-14650HX",
+   "score": 33226
+  },
   "https://www.videocardbenchmark.net/gpu.php?gpu=GeForce+RTX+4050+Laptop+GPU": {
    "at": "2026-12-09T18:28:30+00:00",
    "kind": "gpu",
    "name": "GeForce RTX 4050 Laptop GPU",
    "score": 14190
+  },
+  "https://www.videocardbenchmark.net/gpu.php?gpu=GeForce+RTX+5060+Laptop+GPU": {
+   "at": "2026-12-11T02:43:34+00:00",
+   "kind": "gpu",
+   "name": "GeForce RTX 5060 Laptop GPU",
+   "score": 16791
   }
  },
- "updated_at": "2026-12-10T08:20:24+00:00",
+ "updated_at": "2026-12-11T02:43:38+00:00",
  "version": 1
 }

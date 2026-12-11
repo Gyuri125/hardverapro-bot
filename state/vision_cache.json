@@ -12,6 +12,12 @@
    "evidence": "Only modifier and arrow keys are visible, with no letter or accent keys shown.",
    "layout": "unclear"
   },
+  "424dd0efe6f2916cfae7": {
+   "at": "2026-12-11T02:43:32+00:00",
+   "confidence": 0.99,
+   "evidence": "Gyári magyar kiosztás külön í, ő, ű gombokkal és QWERTZ elrendezéssel.",
+   "layout": "hu"
+  },
   "cd910c8d1bafdd078a21": {
    "at": "2026-11-26T23:04:21+00:00",
    "confidence": 0.95,
@@ -25,6 +31,6 @@
    "layout": "foreign"
   }
  },
- "updated_at": "2026-12-08T21:29:16+00:00",
+ "updated_at": "2026-12-11T02:43:32+00:00",
  "version": 1
 }
