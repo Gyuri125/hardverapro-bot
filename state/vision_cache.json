@@ -24,6 +24,13 @@
    "evidence": "The laptop has a factory Hungarian QWERTZ layout with dedicated í, ő, and ű keys alongside an ISO Enter key.",
    "layout": "hu"
   },
+  "db5d6173b0584007ba50": {
+   "at": "2026-12-11T20:59:40+00:00",
+   "condition_note": "Gyári doboz látható",
+   "confidence": 0.95,
+   "evidence": "A billentyűzet egysoros Enter gombos ANSI kiosztású, nincsenek magyar ékezetes karakterek.",
+   "layout": "foreign"
+  },
   "ecd538e5338b6fe01f8a": {
    "at": "2026-12-04T08:41:54+00:00",
    "confidence": 1.0,
@@ -31,6 +38,6 @@
    "layout": "foreign"
   }
  },
- "updated_at": "2026-12-11T02:43:32+00:00",
+ "updated_at": "2026-12-11T21:00:41+00:00",
  "version": 1
 }

@@ -1240,6 +1240,15 @@
    "title": "HP Victus 16 Gamer laptop Ryzen 5 / RTX 4050 120W / 32GB DDR5 / 1TB SSD / 144Hz",
    "url": "https://hardverapro.hu/apro/hp_victus_16_gamer_laptop_ryzen_5_rtx_4050_120w_32/friss.html"
   },
+  "7838918": {
+   "first_seen": "2026-12-11T21:00:47+00:00",
+   "notified_at": "2026-12-11T21:00:47+00:00",
+   "price": 320000,
+   "profile": "RTX 5050 / 4060 – 400 alatt",
+   "score": 81,
+   "title": "Újszerű Lenovo gaming laptop garanciával (2028. november)",
+   "url": "https://hardverapro.hu/apro/elado_bhoh/friss.html"
+  },
   "7841845": {
    "first_seen": "2026-12-11T02:43:38+00:00",
    "notified_at": "2026-12-11T02:43:38+00:00",
@@ -1266,11 +1275,39 @@
    "score": 59,
    "title": "Eladó Lenovo LOQ 15AHP9 gamer laptop Ryzen 5 8645HS, RTX 4050, 1TB SSD, 13 hónap Premium Care gara",
    "url": "https://hardverapro.hu/apro/elado_lenovo_loq_15ahp9_gamer_laptop_ryzen_5_8645h/friss.html"
+  },
+  "7842706": {
+   "first_seen": "2026-12-11T21:00:47+00:00",
+   "notified_at": "2026-12-11T21:00:47+00:00",
+   "price": 410000,
+   "profile": "RTX 5060 / 5070 – 450 alatt",
+   "score": 82,
+   "title": "Lenovo Loq Ryzen 7 250Ai rtx 5060 1tb ssd 16gb ddr5 24 Hó Gari, doboz!",
+   "url": "https://hardverapro.hu/apro/lenovo_loq_ryzen_7_250ai_rtx_5060_1tb_ssd_16gb_ddr/friss.html"
+  },
+  "7843573": {
+   "excluded": true,
+   "first_seen": "2026-12-11T21:00:41+00:00",
+   "notified_at": null,
+   "price": 400000,
+   "profile": "RTX 5050 / 4060 – 400 alatt",
+   "score": 60,
+   "title": "ASUS TUF GAMING A15 RYZEN 9 RTX 4060 32 GB RAM",
+   "url": "https://hardverapro.hu/apro/asus_tuf_gaming_a15_ryzen_9_rtx_4060_32_gb_ram/friss.html"
+  },
+  "7843576": {
+   "first_seen": "2026-12-11T21:00:47+00:00",
+   "notified_at": "2026-12-11T21:00:47+00:00",
+   "price": 290000,
+   "profile": "RTX 4050 / 3050 – 300 alatt",
+   "score": 53,
+   "title": "ASUS TUF GAMING A15 RYZEN 7 RTX 4050 16 GB RAM",
+   "url": "https://hardverapro.hu/apro/asus_tuf_gaming_a15_ryzen_7_rtx_4050_16_gb_ram/friss.html"
   }
  },
  "meta": {
-  "last_summary": "2026-12-09"
+  "last_summary": "2026-12-11"
  },
- "updated_at": "2026-12-11T02:43:38+00:00",
+ "updated_at": "2026-12-11T21:00:48+00:00",
  "version": 1
 }
