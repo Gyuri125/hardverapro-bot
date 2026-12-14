@@ -1,5 +1,11 @@
 {
  "items": {
+  "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+5+7535HS": {
+   "at": "2026-12-14T08:40:34+00:00",
+   "kind": "cpu",
+   "name": "AMD Ryzen 5 7535HS",
+   "score": 17519
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+5+7640HS": {
    "at": "2026-12-10T08:20:24+00:00",
    "kind": "cpu",
@@ -36,11 +42,29 @@
    "name": "AMD Ryzen 7 7735HS",
    "score": 22098
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+7+7840HS": {
+   "at": "2026-12-14T08:40:31+00:00",
+   "kind": "cpu",
+   "name": "AMD Ryzen 7 7840HS",
+   "score": 28168
+  },
+  "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+AI+5+340": {
+   "at": "2026-12-14T08:40:37+00:00",
+   "kind": "cpu",
+   "name": "AMD Ryzen AI 5 340",
+   "score": 19686
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i5-1135G7": {
    "at": "2026-12-09T18:28:31+00:00",
    "kind": "cpu",
    "name": "Intel Core i5-1135G7 @ 2.40GHz",
    "score": 9272
+  },
+  "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i5-12450H": {
+   "at": "2026-12-14T08:40:39+00:00",
+   "kind": "cpu",
+   "name": "Intel Core i5-12450HX",
+   "score": 17585
   },
   "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i7-13650HX": {
    "at": "2026-12-09T18:28:28+00:00",
@@ -60,6 +84,18 @@
    "name": "GeForce RTX 4050 Laptop GPU",
    "score": 14190
   },
+  "https://www.videocardbenchmark.net/gpu.php?gpu=GeForce+RTX+4060+Laptop+GPU": {
+   "at": "2026-12-14T08:40:36+00:00",
+   "kind": "gpu",
+   "name": "GeForce RTX 4060 Laptop GPU",
+   "score": 17311
+  },
+  "https://www.videocardbenchmark.net/gpu.php?gpu=GeForce+RTX+4070+Laptop+GPU": {
+   "at": "2026-12-14T08:40:34+00:00",
+   "kind": "gpu",
+   "name": "GeForce RTX 4070 Laptop GPU",
+   "score": 19459
+  },
   "https://www.videocardbenchmark.net/gpu.php?gpu=GeForce+RTX+5050+Laptop+GPU": {
    "at": "2026-12-11T21:00:46+00:00",
    "kind": "gpu",
@@ -73,6 +109,6 @@
    "score": 16791
   }
  },
- "updated_at": "2026-12-13T19:11:02+00:00",
+ "updated_at": "2026-12-14T08:40:39+00:00",
  "version": 1
 }
