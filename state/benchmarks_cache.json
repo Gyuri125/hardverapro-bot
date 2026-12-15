@@ -84,6 +84,12 @@
    "name": "Intel Core i7-14650HX",
    "score": 33226
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i9-13900HX": {
+   "at": "2026-12-15T07:05:23+00:00",
+   "kind": "cpu",
+   "name": "Intel Core i9-13900HX",
+   "score": 41340
+  },
   "https://www.videocardbenchmark.net/gpu.php?gpu=GeForce+RTX+4050+Laptop+GPU": {
    "at": "2026-12-09T18:28:30+00:00",
    "kind": "gpu",
@@ -115,6 +121,6 @@
    "score": 16791
   }
  },
- "updated_at": "2026-12-15T06:47:02+00:00",
+ "updated_at": "2026-12-15T07:05:23+00:00",
  "version": 1
 }
