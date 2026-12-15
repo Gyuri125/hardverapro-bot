@@ -326,6 +326,15 @@
    "score": 50,
    "title": "Acer Nitro V 17 - Ryzen7 260, 16GB, 1TB, RTX5060, 2+ év garancia"
   },
+  "7791146": {
+   "first_seen": "2026-12-15T06:47:02+00:00",
+   "notified_at": "2026-12-15T06:47:02+00:00",
+   "price": 279990,
+   "profile": "RTX 4050 / 3050 – 300 alatt",
+   "score": 55,
+   "title": "HP OMEN 16 GAMER LAPTOP i5-13420H / RTX 4050 6GB 120W / 16GB DDR5 / 144Hz",
+   "url": "https://hardverapro.hu/apro/hp_omen_16_gamer_laptop_i5-13420h_rtx_4050_6gb_120/friss.html"
+  },
   "7792951": {
    "first_seen": "2026-11-15T12:03:29+00:00",
    "notified_at": "2026-11-15T12:03:29+00:00",
@@ -577,6 +586,15 @@
    "score": 51,
    "title": "ASUS ROG Strix G16 i7-13650HX RTX 4060 8GB 16GB DDR5 RAM+1TB",
    "url": "https://hardverapro.hu/apro/asus_rog_strix_g16_i7-13650hx_rtx_4060_8gb_16gb_dd/friss.html"
+  },
+  "7803420": {
+   "first_seen": "2026-12-15T06:47:02+00:00",
+   "notified_at": "2026-12-15T06:47:02+00:00",
+   "price": 320000,
+   "profile": "RTX 5050 / 4060 – 400 alatt",
+   "score": 71,
+   "title": "MSI CYBORG 15 A12VF GAMER LAPTOP RTX 4060 8GB i5-12450H 16GB DDR5 512GB SSD 144Hz-GARIS",
+   "url": "https://hardverapro.hu/apro/msi_cyborg_15_a12vf_gamer_laptop_rtx_4060_8gb_i5-1/friss.html"
   },
   "7803531": {
    "first_seen": "2026-11-17T13:34:17+00:00",
@@ -1380,6 +1398,15 @@
  "meta": {
   "last_summary": "2026-12-13"
  },
- "updated_at": "2026-12-14T08:40:39+00:00",
- "version": 1
+ "updated_at": "2026-12-15T06:47:02+00:00",
+ "version": 1,
+ "watched": {
+  "7803433": {
+   "first_seen": "2026-12-15T06:44:57+00:00",
+   "last_seen": "2026-12-15T06:44:57+00:00",
+   "price": 400000,
+   "score": 49,
+   "title": "LENOVO LEGION 5 GAMER LAPTOP i5-13500H RTX 4060 8GB 16GB RAM 512GB SSD"
+  }
+ }
 }
