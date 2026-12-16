@@ -6,6 +6,12 @@
    "evidence": "Standard US ANSI layout with a horizontal Enter key and no Hungarian accented characters.",
    "layout": "foreign"
   },
+  "0d2a737f657798dfb4f3": {
+   "at": "2026-12-16T04:23:20+00:00",
+   "confidence": 0.95,
+   "evidence": "Német QWERTZ kiosztás, a P mellett Ü, az L mellett Ö és Ä betűkkel.",
+   "layout": "foreign"
+  },
   "3e68d20c7d7802e730b1": {
    "at": "2026-12-05T02:06:02+00:00",
    "confidence": 0.0,
@@ -36,8 +42,15 @@
    "confidence": 1.0,
    "evidence": "The keyboard has a standard German QWERTZ layout with Ä, Ö, Ü, ß, and Strg keys.",
    "layout": "foreign"
+  },
+  "f051e12e6ab9d49dfeb2": {
+   "at": "2026-12-16T04:23:46+00:00",
+   "condition_note": "Gyári doboz látható",
+   "confidence": 0.99,
+   "evidence": "Német QWERTZ billentyűzetkiosztás látható Ö, Ä, Ü és Strg gombokkal.",
+   "layout": "foreign"
   }
  },
- "updated_at": "2026-12-11T21:00:41+00:00",
+ "updated_at": "2026-12-16T04:23:46+00:00",
  "version": 1
 }
