@@ -24,6 +24,12 @@
    "evidence": "Gyári magyar kiosztás külön í, ő, ű gombokkal és QWERTZ elrendezéssel.",
    "layout": "hu"
   },
+  "667a4540c6ac95d9845a": {
+   "at": "2026-12-16T19:30:27+00:00",
+   "confidence": 1.0,
+   "evidence": "Gyári magyar QWERTZ kiosztás külön í, ő, ű, é, á és egyéb ékezetes billentyűkkel.",
+   "layout": "hu"
+  },
   "cd910c8d1bafdd078a21": {
    "at": "2026-11-26T23:04:21+00:00",
    "confidence": 0.95,
@@ -51,6 +57,6 @@
    "layout": "foreign"
   }
  },
- "updated_at": "2026-12-16T04:23:46+00:00",
+ "updated_at": "2026-12-16T19:30:27+00:00",
  "version": 1
 }
