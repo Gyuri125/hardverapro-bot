@@ -72,6 +72,12 @@
    "name": "Intel Core i5-13420H",
    "score": 16707
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i7-12700H": {
+   "at": "2026-12-16T15:39:48+00:00",
+   "kind": "cpu",
+   "name": "Intel Core i7-12700H",
+   "score": 24885
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i7-13650HX": {
    "at": "2026-12-09T18:28:28+00:00",
    "kind": "cpu",
@@ -89,6 +95,12 @@
    "kind": "cpu",
    "name": "Intel Core i9-13900HX",
    "score": 41340
+  },
+  "https://www.videocardbenchmark.net/gpu.php?gpu=GeForce+RTX+3060+Laptop+GPU": {
+   "at": "2026-12-16T15:39:50+00:00",
+   "kind": "gpu",
+   "name": "GeForce RTX 3060 Laptop GPU",
+   "score": 13090
   },
   "https://www.videocardbenchmark.net/gpu.php?gpu=GeForce+RTX+4050+Laptop+GPU": {
    "at": "2026-12-09T18:28:30+00:00",
@@ -121,6 +133,6 @@
    "score": 16791
   }
  },
- "updated_at": "2026-12-15T07:05:23+00:00",
+ "updated_at": "2026-12-16T15:39:50+00:00",
  "version": 1
 }
