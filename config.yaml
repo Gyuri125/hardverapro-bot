@@ -13,7 +13,7 @@ settings:
   # crawl-delay: 1, ezért 1.5 alá ne menj.
   request_delay: 1.5
   timeout: 20
-  retries: 3
+  retries: 4
 
   # Discord webhookot KIZÁRÓLAG környezeti változóból olvasunk,
   # hogy ne kerülhessen a repóba. GitHubon: Settings -> Secrets.

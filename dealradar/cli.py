@@ -443,7 +443,11 @@ def self_check(config: Config) -> int:
             _ci_notice(f"{name}: {status}")
             summary_lines.append(f"| `{name}` | {status} |")
 
-        summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+        summary_path = (
+            os.environ.get("GITHUB_STEP_SUMMARY")
+            if os.environ.get("GITHUB_ACTIONS")
+            else None
+        )
         if summary_path:
             try:
                 with open(summary_path, "a", encoding="utf-8") as handle:
@@ -511,7 +515,7 @@ def self_check(config: Config) -> int:
         user_agent=USER_AGENT,
         delay=config.settings.request_delay,
         timeout=config.settings.timeout,
-        retries=config.settings.retries,
+        retries=max(config.settings.retries, 4),
     )
     try:
         html = fetcher.get(config.watches[0].url)

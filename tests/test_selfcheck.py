@@ -2,8 +2,15 @@
 
 from pathlib import Path
 
+import pytest
+
 from dealradar import cli
 from dealradar.config import load_config
+
+
+@pytest.fixture(autouse=True)
+def _isolate_github_step_summary(monkeypatch):
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = (ROOT / "tests" / "fixtures" / "list_page.html").read_text(encoding="utf-8")
@@ -85,3 +92,17 @@ def test_ci_error_annotation_is_emitted(monkeypatch, capsys):
     out = capsys.readouterr().out
     assert out.startswith("::error title=Teszt hiba::")
     assert "valami baj van" in out
+
+
+def test_self_check_does_not_write_step_summary_outside_actions(monkeypatch, tmp_path):
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    monkeypatch.setenv("DISCORD_WEBHOOK_URL", "https://discord.com/api/webhooks/1/abc")
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    for var in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_API_KEY"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setattr(cli, "Fetcher", StubFetcher)
+    monkeypatch.setattr(cli.requests, "get", lambda *a, **k: StubResponse())
+
+    assert cli.self_check(make_config()) == 0
+    assert not summary.exists()

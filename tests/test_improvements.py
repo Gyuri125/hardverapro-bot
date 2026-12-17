@@ -454,3 +454,32 @@ def test_post_handles_request_exception(monkeypatch):
     with pytest.raises(RuntimeError, match="Discord hálózati hiba"):
         notify._post(session, "https://discord.com/api/webhooks/1/a", {"embeds": []})
     assert session.calls == 3
+
+
+def test_fetcher_503_backoff_and_no_trailing_sleep(monkeypatch):
+    from dealradar import fetch
+
+    sleeps: list[float] = []
+    monkeypatch.setattr(fetch.time, "sleep", lambda s: sleeps.append(s))
+
+    class Resp:
+        def __init__(self, code, text="ok"):
+            self.status_code = code
+            self.headers = {}
+            self.encoding = "utf-8"
+            self.text = text
+
+    # 3x 503 után 4. próbára sikerül
+    codes = iter([503, 503, 503, 200])
+    f = fetch.Fetcher("ua", delay=0, retries=4)
+    monkeypatch.setattr(f.session, "get", lambda url, timeout=None: Resp(next(codes), "<html>ok</html>"))
+    assert f.get("https://hardverapro.hu/test") == "<html>ok</html>"
+    assert sleeps == [4.0, 8.0, 16.0]
+
+    # Ha mind a 3 próba 503, az utolsó után NE aludjon feleslegesen
+    sleeps.clear()
+    f2 = fetch.Fetcher("ua", delay=0, retries=3)
+    monkeypatch.setattr(f2.session, "get", lambda url, timeout=None: Resp(503))
+    with pytest.raises(fetch.FetchError, match="HTTP 503"):
+        f2.get("https://hardverapro.hu/test")
+    assert sleeps == [4.0, 8.0]

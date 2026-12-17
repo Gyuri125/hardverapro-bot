@@ -62,6 +62,13 @@ class Fetcher:
             time.sleep(self.delay - elapsed)
         self._last_request = time.monotonic()
 
+    def _backoff(self, attempt: int, status_code: int | None = None, retry_after: str | None = None) -> float:
+        if retry_after and retry_after.isdigit():
+            return min(float(retry_after), 60.0)
+        if status_code in (429, 503):
+            return min(30.0, 4.0 * (2 ** (attempt - 1)))
+        return min(30.0, float(2**attempt))
+
     # ------------------------------------------------------------------
     def get(self, url: str, *, use_cache: bool = False) -> str:
         if self.cache_dir and use_cache:
@@ -78,16 +85,22 @@ class Fetcher:
             except requests.RequestException as exc:
                 last_error = exc
                 log.warning("hálózati hiba (%s/%s): %s – %s", attempt, self.retries, url, exc)
-            else:
-                if response.status_code == 200:
-                    response.encoding = response.encoding or "utf-8"
-                    text = response.text
-                    if self.cache_dir:
-                        self._cache_path(url).write_text(text, encoding="utf-8")
-                    return text
-                if response.status_code in RETRYABLE_STATUS:
-                    retry_after = response.headers.get("Retry-After")
-                    wait = float(retry_after) if retry_after and retry_after.isdigit() else 2**attempt
+                if attempt < self.retries:
+                    time.sleep(self._backoff(attempt))
+                continue
+
+            if response.status_code == 200:
+                response.encoding = response.encoding or "utf-8"
+                text = response.text
+                if self.cache_dir:
+                    self._cache_path(url).write_text(text, encoding="utf-8")
+                return text
+            if response.status_code in RETRYABLE_STATUS:
+                last_error = FetchError(f"HTTP {response.status_code}")
+                if attempt < self.retries:
+                    wait = self._backoff(
+                        attempt, response.status_code, response.headers.get("Retry-After")
+                    )
                     log.warning(
                         "HTTP %s (%s/%s): %s – várakozás %.0fs",
                         response.status_code,
@@ -97,10 +110,9 @@ class Fetcher:
                         wait,
                     )
                     time.sleep(wait)
-                    last_error = FetchError(f"HTTP {response.status_code}")
-                    continue
-                raise FetchError(f"HTTP {response.status_code}: {url}")
-
-            time.sleep(2**attempt)
+                else:
+                    log.warning("HTTP %s (%s/%s): %s", response.status_code, attempt, self.retries, url)
+                continue
+            raise FetchError(f"HTTP {response.status_code}: {url}")
 
         raise FetchError(f"Nem sikerült letölteni: {url} ({last_error})")
