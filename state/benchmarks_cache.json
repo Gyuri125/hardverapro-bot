@@ -1,5 +1,11 @@
 {
  "items": {
+  "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+5+7235HS": {
+   "at": "2026-12-17T22:52:19+00:00",
+   "kind": "cpu",
+   "name": "AMD Ryzen 5 7235HS",
+   "score": 12257
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+5+7535HS": {
    "at": "2026-12-14T08:40:34+00:00",
    "kind": "cpu",
@@ -145,6 +151,6 @@
    "score": 16791
   }
  },
- "updated_at": "2026-12-17T11:01:58+00:00",
+ "updated_at": "2026-12-17T22:52:20+00:00",
  "version": 1
 }
