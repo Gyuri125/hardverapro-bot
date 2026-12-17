@@ -43,6 +43,13 @@
    "evidence": "A billentyűzet egysoros Enter gombos ANSI kiosztású, nincsenek magyar ékezetes karakterek.",
    "layout": "foreign"
   },
+  "e9077edb4822fff52aaf": {
+   "at": "2026-12-17T01:05:52+00:00",
+   "condition_note": "Eredeti doboz látható",
+   "confidence": 1.0,
+   "evidence": "Gyári magyar kiosztás különálló í, ű, ő, ú, é, á gombokkal és QWERTZ elrendezéssel.",
+   "layout": "hu"
+  },
   "ecd538e5338b6fe01f8a": {
    "at": "2026-12-04T08:41:54+00:00",
    "confidence": 1.0,
@@ -57,6 +64,6 @@
    "layout": "foreign"
   }
  },
- "updated_at": "2026-12-16T19:30:27+00:00",
+ "updated_at": "2026-12-17T01:05:52+00:00",
  "version": 1
 }
