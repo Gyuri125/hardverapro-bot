@@ -1548,12 +1548,31 @@
    "score": 77,
    "title": "MSI CYBORG\" FHD 144HZ-INTEL CORE 7 240H/ RTX 5060 8GB/ 16GB DDR5 5600MHZ/ 512GB M.2 SSD",
    "url": "https://hardverapro.hu/apro/msi_cyborg_fhd_144hz-intel_core_7_240h_rtx_5060_8g/friss.html"
+  },
+  "7855960": {
+   "first_seen": "2026-12-18T22:52:18+00:00",
+   "notified_at": "2026-12-18T22:52:18+00:00",
+   "price": 285000,
+   "profile": "RTX 5050 / 4060 – 400 alatt",
+   "score": 99,
+   "title": "Újszerű Lenovo LOQ, Ryzen 7 8845HS, RTX 4060, 1TB SSD, 16GB, 15.6\" FHD 144Hz, Win11, Garancia",
+   "url": "https://hardverapro.hu/apro/ujszeru_lenovo_loq_ryzen_7_8845hs_rtx_4060_1tb_ssd/friss.html"
+  },
+  "7856017": {
+   "excluded": true,
+   "first_seen": "2026-12-18T22:52:18+00:00",
+   "notified_at": null,
+   "price": 350000,
+   "profile": "RTX 5060 / 5070 – 450 alatt",
+   "score": 92,
+   "title": "MSI Cyborg 15 RTX 5060 Intel i5-13420H 16 GB RAM 512 GB SSD 144 Hz",
+   "url": "https://hardverapro.hu/apro/msi_cyborg_15_rtx_5060_intel_i5-13420h_28_gb_ram_5/friss.html"
   }
  },
  "meta": {
   "last_summary": "2026-12-18"
  },
- "updated_at": "2026-12-18T19:00:21+00:00",
+ "updated_at": "2026-12-18T22:52:18+00:00",
  "version": 1,
  "watched": {
   "7803433": {

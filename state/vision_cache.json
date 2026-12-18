@@ -37,6 +37,12 @@
    "evidence": "Gyári magyar QWERTZ kiosztás külön í, ő, ű, é, á és egyéb ékezetes billentyűkkel.",
    "layout": "hu"
   },
+  "9416c1d99ba4f79f857d": {
+   "at": "2026-12-18T22:52:18+00:00",
+   "confidence": 0.95,
+   "evidence": "Egysoros Enter billentyű és amerikai (US) angol kiosztás ékezetes karakterek nélkül.",
+   "layout": "foreign"
+  },
   "b57e7355be6c2bc5351d": {
    "at": "2026-12-18T10:37:30+00:00",
    "confidence": 0.99,
@@ -83,6 +89,6 @@
    "layout": "foreign"
   }
  },
- "updated_at": "2026-12-18T10:37:42+00:00",
+ "updated_at": "2026-12-18T22:52:18+00:00",
  "version": 1
 }
