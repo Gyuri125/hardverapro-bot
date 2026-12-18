@@ -1,5 +1,11 @@
 {
  "items": {
+  "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+5+220": {
+   "at": "2026-12-18T10:37:47+00:00",
+   "kind": "cpu",
+   "name": "AMD Ryzen 5 220",
+   "score": 18494
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+5+7235HS": {
    "at": "2026-12-17T22:52:19+00:00",
    "kind": "cpu",
@@ -84,6 +90,12 @@
    "name": "Intel Core i5-13420H",
    "score": 16707
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i5-13450HX": {
+   "at": "2026-12-18T10:37:42+00:00",
+   "kind": "cpu",
+   "name": "Intel Core i5-13450HX",
+   "score": 24263
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i7-12700H": {
    "at": "2026-12-16T15:39:48+00:00",
    "kind": "cpu",
@@ -151,6 +163,6 @@
    "score": 16791
   }
  },
- "updated_at": "2026-12-17T22:52:20+00:00",
+ "updated_at": "2026-12-18T10:37:47+00:00",
  "version": 1
 }

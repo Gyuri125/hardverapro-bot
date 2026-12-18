@@ -1,5 +1,12 @@
 {
  "items": {
+  "038bd142e865134505f7": {
+   "at": "2026-12-18T10:37:20+00:00",
+   "condition_note": "Gyári doboz látható, megkímélt állapot",
+   "confidence": 1.0,
+   "evidence": "A billentyűzeten dedikált í, ő, ű, é, á, ó, ü és ö gombok láthatók gyári felirattal.",
+   "layout": "hu"
+  },
   "04ee7be205c6fceac1da": {
    "at": "2026-12-08T21:29:16+00:00",
    "confidence": 0.99,
@@ -30,10 +37,22 @@
    "evidence": "Gyári magyar QWERTZ kiosztás külön í, ő, ű, é, á és egyéb ékezetes billentyűkkel.",
    "layout": "hu"
   },
+  "b57e7355be6c2bc5351d": {
+   "at": "2026-12-18T10:37:30+00:00",
+   "confidence": 0.99,
+   "evidence": "Gyári magyar QWERTZ kiosztás külön 0, í, ő, ű, ö, ü és ó billentyűkkel.",
+   "layout": "hu"
+  },
   "cd910c8d1bafdd078a21": {
    "at": "2026-11-26T23:04:21+00:00",
    "confidence": 0.95,
    "evidence": "The laptop has a factory Hungarian QWERTZ layout with dedicated í, ő, and ű keys alongside an ISO Enter key.",
+   "layout": "hu"
+  },
+  "da37a5d8ec820a409289": {
+   "at": "2026-12-18T10:37:42+00:00",
+   "confidence": 0.98,
+   "evidence": "Gyári magyar kiosztás dedikált í, ő, ű és egyéb ékezetes billentyűkkel.",
    "layout": "hu"
   },
   "db5d6173b0584007ba50": {
@@ -64,6 +83,6 @@
    "layout": "foreign"
   }
  },
- "updated_at": "2026-12-17T01:05:52+00:00",
+ "updated_at": "2026-12-18T10:37:42+00:00",
  "version": 1
 }
