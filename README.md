@@ -2,31 +2,36 @@
 
 [![CI](https://github.com/Gyuri125/hardverapro-bot/actions/workflows/ci.yml/badge.svg)](https://github.com/Gyuri125/hardverapro-bot/actions/workflows/ci.yml)
 [![Deal radar](https://github.com/Gyuri125/hardverapro-bot/actions/workflows/radar.yml/badge.svg)](https://github.com/Gyuri125/hardverapro-bot/actions/workflows/radar.yml)
-![Python](https://img.shields.io/badge/python-3.12-3776AB)
+![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-Serverless deal scanner for [Hardverapró](https://hardverapro.hu), the largest
-Hungarian classifieds marketplace.
+Serverless laptop deal scanner for [Hardverapró](https://hardverapro.hu), the
+largest Hungarian classifieds marketplace.
 
-The bot runs on GitHub Actions four times a day, scores new laptop listings
-against configurable buyer profiles, enriches the shortlisted ads with hardware
-specifications and PassMark benchmarks, and delivers the matches to Discord.
+The bot runs on GitHub Actions across **4 daily windows**, scans both consumer
+gaming laptops and business/workstation machines (`Quadro`, `RTX A`, `RTX Ada`,
+`RTX PRO`), scores every candidate on a transparent **0–100** rubric against your
+exact dream configuration, enriches matches with PassMark benchmarks and
+optional vision-based keyboard checks, and posts rich embeds to Discord — all
+with **zero servers, zero databases, and zero paid infrastructure**.
 
-No server, no database, no paid infrastructure. The only credential is a Discord
-webhook, stored as a GitHub Actions secret.
+> 🇭🇺 Magyar nyelvű összefoglaló a dokumentum alján: [Magyar összefoglaló](#magyar-összefoglaló)
 
 ---
 
 ## Table of contents
 
+- [Quick start](#quick-start)
 - [How it works](#how-it-works)
-- [Example notification](#example-notification)
+- [Example Discord notification](#example-discord-notification)
 - [Features](#features)
 - [Configuration](#configuration)
-- [Deployment](#deployment)
-- [Local development](#local-development)
+- [Keyboard layout & condition from photos](#keyboard-layout--condition-from-photos)
+- [Observability & logs](#observability--logs)
+- [State files & public-repo safety](#state-files--public-repo-safety)
+- [Local development & CLI reference](#local-development--cli-reference)
 - [Testing](#testing)
-- [Data sources and rate limits](#data-sources-and-rate-limits)
+- [Data sources & rate limits](#data-sources--rate-limits)
 - [Design notes](#design-notes)
 - [Limitations](#limitations)
 - [License](#license)
@@ -34,345 +39,281 @@ webhook, stored as a GitHub Actions secret.
 
 ---
 
+## Quick start
+
+Deploy your own instance in about 3 minutes:
+
+1. **Fork** this repository.
+2. **Create a Discord webhook** in your target channel (*Channel settings → Integrations → Webhooks*) and copy the URL.
+3. **Add repository secret** (*Settings → Secrets and variables → Actions → New repository secret*):
+   - `DISCORD_WEBHOOK_URL` — your Discord webhook URL *(required)*
+   - `GEMINI_API_KEY` / `OPENAI_API_KEY` / `ANTHROPIC_API_KEY` *(optional — enables photo-based keyboard & condition inspection)*
+4. **Enable workflow write permissions** (*Settings → Actions → General → Workflow permissions → Read and write permissions*) so the bot can commit updated state and run logs.
+5. **Tune [`config.yaml`](config.yaml)** to match your budget, screen size, profiles, and reference machine.
+6. **Run manually once** (*Actions → Hardverapró deal radar → Run workflow*): start with `test_webhook = true`, then `dry_run = true`, and finally an empty run.
+
+---
+
 ## How it works
 
-```
-GitHub Actions (cron: 4 windows a day)
-   |
-   +-- fetch public category pages ......... dealradar/fetch.py
-   +-- parse listing cards ................. dealradar/parse.py
-   +-- hard filters (price, keywords,
-   |   seller, keyboard layout) ............ dealradar/rules.py
-   +-- deep scan shortlisted ads
-   |   (description, condition, shipping) .. dealradar/parse.py
-   +-- extract hardware specs .............. dealradar/specs.py
-   +-- match buyer profiles, score 0-100 ... dealradar/rules.py
-   +-- de-duplicate against committed state . dealradar/state.py
-   +-- enrich with PassMark scores ......... dealradar/benchmarks.py
-   +-- post embeds to Discord .............. dealradar/notify.py
-```
-
-| Stage | Module | Responsibility |
-| --- | --- | --- |
-| Collection | `fetch.py` | Polite HTTP client: 1.5 s delay between requests, retries with exponential backoff, optional disk cache |
-| Parsing | `parse.py` | Listing cards and detail pages to `Listing` objects |
-| Specification extraction | `specs.py` | CPU, GPU, RAM, storage, refresh rate, screen size, OLED, keyboard layout, warranty, condition |
-| Evaluation | `rules.py` | Hard filters, profile matching, market median, 0-100 score |
-| State | `state.py` | JSON of already-notified ads, committed back to the repository |
-| Enrichment | `benchmarks.py` | PassMark CPU Mark and G3D Mark lookups, best effort |
-| Delivery | `notify.py` | Discord embeds with clickable links, rate-limit handling |
-
-The pipeline is deliberately linear: every stage is a pure function over data,
-which keeps the whole thing testable without network access.
-
-## Example notification
-
-```
-Lenovo Legion 5 15ACH6H / RTX 4060 / i7-14700HX / 32 GB / 1 TB
-
-32 GB RAM · 1 TB SSD · 165 Hz · garanciás · használt · csomagküldés
-
-Ár: 349 000 Ft      Célár: 390 000 Ft      Pontszám: 78/100
-
-Processzor                 Videokártya                Billentyűzet
-i7-14700HX [1]             RTX 4060 [2]               nem derül ki
-CPU Mark: 36 314 [3]       G3D Mark: 17 306           kérdezz rá az eladónál
-
-Hely: Budapest, XI. ker.   Eladó: +22                 Specifikáció [4]
-Miért jó: ár 10%-kal a célár alatt · 32 GB RAM · 165 Hz
-
-[1] Intel / AMD product search
-[2] PassMark GPU page (laptop variant)
-[3] PassMark CPU page
-[4] Model specification search
+```text
+GitHub Actions (4 daily UTC windows + backup slot)
+   │
+   ├── fetch public category pages (organic paging) ... dealradar/fetch.py
+   ├── parse listing cards ............................ dealradar/parse.py
+   ├── pre-filter & reason tracking ................... dealradar/rules.py
+   ├── deep scan shortlisted detail pages ............. dealradar/parse.py
+   ├── extract specs (CPU, cores, GPU, VRAM, TGP,
+   │   RAM, SSD, screen, OLED, KB, defects, notes) .... dealradar/specs.py
+   ├── update rolling market medians .................. dealradar/state.py
+   ├── match profiles & score 0–100 ................... dealradar/rules.py
+   ├── de-duplicate + detect price drops .............. dealradar/state.py
+   ├── inspect unknown keyboards via vision (opt.) .... dealradar/vision.py
+   ├── enrich PassMark CPU/GPU (cached 30d) ........... dealradar/benchmarks.py
+   ├── post Discord embeds + daily summary ............ dealradar/notify.py
+   └── write redacted JSONL run log + Job Summary ..... dealradar/runlog.py
 ```
 
-Keyboard layout is reported in five states:
+| Module | Responsibility |
+| --- | --- |
+| `cli.py` | CLI entrypoint, orchestration, `--self-check`, `--stats`, `--log-file`, GitHub Actions annotations & summary |
+| `config.py` | YAML config loading, validation, dataclasses, and `.env` loader |
+| `fetch.py` | Polite serial HTTP client (`1.5 s` delay, `4 s → 8 s → 16 s` backoff for `429`/`503`, optional HTML cache) |
+| `parse.py` | Hardverapró list/detail HTML parsing (price, seller ratings & negatives, account age, shipping, images) |
+| `specs.py` | Accent-insensitive Hungarian spec extraction, boilerplate stripping, workstation GPUs, business model-code screen sizes, VRAM/TGP, cores/threads, warranty, battery, defects |
+| `models.py` | `Specs`, `Listing`, `Hit` dataclasses, workstation & consumer GPU tiers, known laptop VRAM map |
+| `rules.py` | Canonical `filter_reason()` + `passes_filters()`, profile matching, market median helper, `sweet_spot` 0–100 rubric & classic fallback scorer |
+| `state.py` | `SeenState` (notified, excluded, watched price-drop tracking) and `MarketPriceHistory` (rolling 30-day medians) |
+| `benchmarks.py` | PassMark CPU Mark / G3D Mark lookup (correct workstation GPU queries) with 30-day persistent `BenchmarkCache` |
+| `vision.py` | Optional OpenAI / Anthropic / Gemini vision client (header auth, structured JSON, sticker & condition note, image-hash cache) |
+| `notify.py` | Discord embed builder (thumbnail, 3-column grid, VRAM/TGP warnings, negative rating warnings, message chunking, retry on network errors) & daily summary |
+| `links.py` | Safe clickable search URLs for Intel/AMD product pages and laptop specification sheets |
+| `runlog.py` | `RunLog` (JSONL), `RunRecord`, `format_stats()`, `format_step_summary()`, and `redact_secrets()` / `RedactingFilter` |
+
+---
+
+## Example Discord notification
+
+```text
+[thumbnail: first listing photo]
+
+Lenovo Legion Pro 5 16" OLED / RTX 5060 / Ryzen 7 8845HS / 32 GB / 1 TB
+32 GB RAM · 1 TB SSD · DDR5 · garanciás · használt · csomagküldés
+
+Ár: 475 000 Ft            Célár: 460 000 Ft           Pontszám: 100/100
+
+Processzor                Videokártya                 Billentyűzet
+Ryzen 7 8845HS [1]        RTX 5060 [2] (8 GB · 115W)  magyar (fotó alapján)
+8 mag / 16 szál           G3D Mark: 16 791            gyári kiosztás
+CPU Mark: 28 168 [3]      1080p magas, AAA köz.–magas
++204% a te i5-1135G7-hez képest
+
+Kijelző
+16" · 165 Hz · OLED · 500 nit · 100% sRGB
++100% fényerő a te 250 nitedhez képest · +61% színtartomány a te 62% sRGB-dhez képest
+
+Hely: Budapest, XI. ker.  Eladó: +22                  Specifikáció [4]
+Megjegyzés: garancia 2028.05-ig · akku 96% · doboz + töltő + számla
+Miért jó: 100/100 SWEET SPOT · 8 GB GPU · 115W GPU · 32 GB DDR5 · 8 mag / 16 szál · 16" OLED · magyar billentyűzet
+
+[1] Intel / AMD product search   [2] PassMark GPU page (laptop variant)
+[3] PassMark CPU page            [4] Model specification search
+```
+
+Warning banners automatically appear above the fields when relevant:
+
+- **`KERET FELETT`** (purple) — listing sits inside the optional `stretch_max_price` band above `max_price`.
+- **`ÁRCSÖKKENÉS`** — previously notified or watched below-threshold listing dropped by at least `renotify_price_drop_percent`.
+- **`GYANÚSAN OLCSÓ`** (red) — price is at or below `cheap_threshold` × rolling market median (possible defect/scam).
+- **Seller warnings** — `új fiók – fokozott óvatosság`, `nincs értékelés`, or `N negatív értékelés`.
+- **Low-TGP warning** — flags 45W-class chassis (e.g. MSI Thin / Cyborg / GF63) and deducts points.
+
+Keyboard layout states:
 
 | Value | Meaning |
 | --- | --- |
-| `magyar (a hirdetés szerint)` | The ad states a Hungarian keyboard |
-| `magyar matrica (nem gyári)` | An applied Hungarian sticker overlay |
-| `magyar (fotó alapján)` | A vision model recognised Hungarian keycaps |
-| `nem derül ki` | Not mentioned and not visible; the buyer has to ask |
-| `külföldi` | Explicitly foreign; filtered out before scoring |
+| `magyar (a hirdetés szerint)` | Explicitly Hungarian in ad text |
+| `magyar (fotó alapján)` | Factory Hungarian keycaps recognised by vision model |
+| `magyar matrica (nem gyári)` / `magyar matrica (fotó alapján)` | Applied Hungarian sticker overlay |
+| `nem derül ki` | Not stated and not visible — ask the seller |
+| `külföldi` / `külföldi (fotó alapján)` | Explicitly foreign — filtered out before delivery |
 
-## Keyboard layout from photos
-
-Optional, off by default. It activates on its own (`enabled: auto`) when an API
-key is available.
-
-```yaml
-keyboard_vision:
-  enabled: auto            # auto | on | off
-  provider: openai         # openai | anthropic | gemini
-  model: gpt-4o-mini
-  api_key_env: OPENAI_API_KEY
-  max_checks_per_run: 5
-  max_images: 3
-  min_confidence: 0.6
-  exclude_foreign: true
-```
-
-Provider presets:
-
-| Provider | `provider` | `model` | Secret name |
-| --- | --- | --- | --- |
-| OpenAI | `openai` | `gpt-4o-mini` | `OPENAI_API_KEY` |
-| Anthropic | `anthropic` | `claude-3-5-haiku-latest` | `ANTHROPIC_API_KEY` |
-| Google AI Studio | `gemini` | `gemini-3.8-flash` | `GEMINI_API_KEY` |
-
-For Gemini, `api_key_env` must be `GEMINI_API_KEY`. The Gemini provider downloads
-the photos and sends them inline (base64), because its native API does not fetch
-arbitrary image URLs. OpenAI and Anthropic receive the public image URLs directly.
-
-How it works:
-
-1. Only ads that already passed every other filter are considered.
-2. Only ads whose keyboard layout is still unknown, and that have photos.
-3. Up to `max_images` photos are sent in one request with a strict prompt
-   (look for `í`, `ő`, `ű`; answer `hu` / `foreign` / `unclear`).
-4. The answer is cached in `state/vision_cache.json` by image hash, so the same
-   photos are never analysed twice.
-5. `hu` adds the label and a small score bonus; `foreign` above `min_confidence`
-   is dropped; `unclear` keeps the existing warning.
-
-Cost is controlled by `max_checks_per_run`: five checks per run, only for
-otherwise qualifying ads.
-
-**Free tier.** `gemini-3.8-flash` is available on the free tier: the official
-pricing table lists both input and output as "Free of charge" within the rate
-limits. Two conditions matter:
-
-- Do **not** enable billing on the Google Cloud project behind the API key,
-  otherwise paid rates apply.
-- On the free tier Google may use the submitted content to improve its products.
-  The images are public listing photos, but this is a deliberate trade-off.
-
-A Google AI Pro subscription is a consumer plan for the Gemini app; it does not
-provide API quota. The API key works independently of it.
-
-Set the key as a repository secret (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY` or
-`GEMINI_API_KEY`); the workflow already passes it through.
+---
 
 ## Features
 
-- **Profile-based matching.** Keywords, GPU/CPU allow-lists, minimum RAM and
-  storage, price bands, per-profile target price.
-- **Accent-insensitive Hungarian matching.** `hibas`, `hibás` and `HIBÁS` are
-  the same token.
-- **Description-level scan.** Shortlisted ads are opened to read the description,
-  so defects ("törött", "javított", "vízkár") and specifications that only appear
-  in the body text are caught.
-- **Market-relative pricing.** Besides the manual target price, the bot maintains a
-  rolling price history (`state/market_prices.json`) per GPU class across runs and
-  rewards listings that sit well below the market median.
-- **Benchmark enrichment.** PassMark CPU Mark for the processor and G3D Mark for
-  the laptop GPU variant, cached persistently (`state/benchmarks_cache.json`) with
-  a graceful fallback when the source is unavailable.
-- **Hardware-aware filtering.** Screen size, GPU VRAM and TGP (wattage + low-TGP
-  chassis warnings), keyboard layout (HU / foreign / unknown), OLED, warranty,
-  seller reputation and condition.
-- **Keyboard layout & condition from photos.** When the ad text does not state the
-  layout, the bot can send the listing photos to a vision model to detect Hungarian
-  keycap legends (including sticker overlays) and visible condition notes. Off by
-  default; it activates automatically when an API key is present.
-- **Duplicate suppression.** A JSON state file records what has already been
-  sent; a significant price drop re-notifies.
-- **No server.** Scheduling, execution and persistence are all handled by GitHub
-  Actions and the repository itself.
-- **Self-check.** `--self-check` validates the configuration, the Discord webhook
-  and access to Hardverapró in a few seconds. On GitHub Actions it emits
-  annotations, so a failing run explains itself on the summary page instead of
-  hiding the reason in the log.
+- **Consumer & workstation coverage.** Matches both gaming GPUs (`RTX 3050–5070`, `RX`, `Arc`) and professional workstation cards (`RTX A1000–A5000`, `RTX 1000–5000 Ada`, `RTX PRO 1000–5000`, `Quadro RTX 3000–5000`, `Quadro P/T`, `NVIDIA T550–T2000`) with accurate PassMark queries and VRAM estimates.
+- **Exact `100/100` Sweet Spot scoring.** Directly measures every candidate against your dream spec (no inflated 100s on weak/cheap ads) and lists `hiányzik: ...` gaps right in the notification.
+- **Business & gaming screen-size detection.** Parses explicit inches (`15,6"`, `16 colos`, `15,6 FHD+`), ASUS codes (`F15`, `FA507`, `FA607`), Lenovo codes (`15ACH6H`), brand-first titles (`Dell 14 Latitude`, `MSI 15 Cyborg`), and business model codes (`Dell Precision 3571/5570/7670/7770`, `Latitude`, `ThinkPad P14s/P15v/P16/P17/P1`, `HP EliteBook/ProBook 840/850/860`, `ZBook Firefly/Fury/Studio/Power`).
+- **Organic-aware pagination.** When page 1 is dominated by promoted ads (`Előresorolva`), the collector automatically fetches extra pages (up to +2 reserve) so organic listings are never starved.
+- **Noise & boilerplate resistance.** Accent-insensitive Hungarian normalization, shop catalog footer stripping (`strip_boilerplate`), negation guards (`karcmentes`, `nem OLED`, `"külső OLED monitor"`), and RAM-vs-VRAM disambiguation.
+- **Rolling market medians & watched price drops.** Persists 30-day prices in `state/market_prices.json` and tracks below-threshold ads in `state/seen.json` (`watched`) so future price drops trigger alerts.
+- **Persistent PassMark cache.** Stores CPU/GPU benchmark lookups in `state/benchmarks_cache.json` for 30 days to reduce latency and avoid Cloudflare friction.
+- **Vision keyboard & condition inspection.** Optional single-call inspection via Gemini, OpenAI, or Anthropic (with header-based Gemini auth and structured JSON output), cached by image hash in `state/vision_cache.json`.
+- **Self-check & structured observability.** `--self-check` validates config, webhook, vision model availability, and Hardverapró reachability; every scheduled run saves redacted JSONL telemetry (`state/runs.jsonl`), a GitHub Actions Job Summary, and a 14-day downloadable log artifact.
+
+---
 
 ## Configuration
 
-Everything lives in [`config.yaml`](config.yaml). The file is annotated in
-Hungarian, since it describes Hungarian marketplace categories and filters.
+Everything lives in [`config.yaml`](config.yaml) (commented in Hungarian to match the marketplace terms).
 
 ### `settings`
 
-| Key | Default | Description |
+| Key | Default (`config.yaml`) | Description |
 | --- | --- | --- |
-| `request_delay` | `1.5` | Seconds between HTTP requests (robots.txt asks for 1) |
-| `timeout` / `retries` | `20` / `3` | HTTP behaviour |
+| `request_delay` | `1.5` | Seconds between HTTP requests (`robots.txt` asks for `1`) |
+| `timeout` / `retries` | `20` / `4` | HTTP timeout and retry count (`4 s → 8 s → 16 s` backoff on `429`/`503`) |
+| `webhook_env` | `DISCORD_WEBHOOK_URL` | Environment variable containing the Discord webhook |
 | `min_score` | `50` | Minimum score to notify |
-| `max_notifications` | `15` | Per-run message cap |
-| `deep_scan` | `true` | Open candidate ads for description parsing |
-| `deep_scan_limit` | `40` | Maximum detail pages per run |
-| `state_file` | `state/seen.json` | Persistence path |
-| `state_retention_days` | `60` | How long to remember seen ads |
-| `renotify_price_drop_percent` | `10` | Re-notify on a price drop of this size |
-| `webhook_env` | `DISCORD_WEBHOOK_URL` | Environment variable holding the webhook |
+| `max_notifications` | `20` | Maximum alerts delivered per run (ranked highest first) |
+| `daily_summary` / `daily_summary_hour` | `true` / `18` | Daily digest posted once after this UTC hour |
+| `deep_scan` / `deep_scan_limit` | `true` / `60` | Download detail pages for shortlisted candidates |
+| `state_file` | `state/seen.json` | Main state path (other state files live in the same directory) |
+| `state_retention_days` | `60` | Retention window for seen & watched ads |
+| `renotify_price_drop_percent` | `10` | Re-notify when a seen or watched ad drops by this percentage |
 
 ### `watches`
 
-A watch is a category URL plus hard filters.
+A watch defines a public category URL and hard pre/post filters (`min_price`, `max_price`, `exclude_keywords`, `include_keywords`, `keyboard: hu | any`, `min_screen_inch`, `screen_unknown: allow | reject`, `min_cpu_year`, `cpu_year_unknown`, `min_memory_gen`, `exclude_promoted`, `allow_business`, `min_seller_rating`, `locations`).
 
-```yaml
-watches:
-  - name: "Notebook"
-    url: "https://hardverapro.hu/aprok/notebook/index.html"
-    max_pages: 3
-    filters:
-      min_price: 80000
-      max_price: 500000
-      exclude_keywords: [alkatrész, hibás, törött, javított]
-      keyboard: hu
-      exclude_promoted: true
-      allow_business: true
-      min_seller_rating: 0
-      locations: []
-```
-
-Filter reference:
-
-| Key | Description |
-| --- | --- |
-| `min_price` / `max_price` | Absolute price band |
-| `include_keywords` | At least one must appear |
-| `exclude_keywords` | None may appear (title and description) |
-| `keyboard` | `hu` rejects explicitly foreign layouts; unknown values pass |
-| `min_screen_inch` | Minimum screen size in inches (0 = no limit) |
-| `screen_unknown` | `reject` drops ads where the size cannot be determined |
-| `min_cpu_year` | Reject older platforms (2022 = 12th-gen Intel / Ryzen 6000) |
-| `cpu_year_unknown` | `reject` drops ads where the CPU age cannot be determined |
-| `min_memory_gen` | `5` rejects DDR4 machines (DDR5 only) |
-| `exclude_promoted` | Skip paid "Előresorolva" placements |
-| `allow_business` | Whether shop sellers are allowed |
-| `min_seller_rating` | Minimum seller reputation |
-| `locations` | Optional county/city allow-list |
+Each listing remembers its originating watch so multiple watches with different filters never bleed into each other.
 
 ### `profiles`
 
-A profile defines what counts as a good deal. A listing is evaluated against
-every profile and the highest score wins.
+Profiles define what qualifies as a candidate (price band, optional `stretch_max_price`, `deal_price`, keyword rules, and `specs` requirements including `gpu_any`, `cpu_any`, `min_ram_gb`, `min_storage_gb`, `min_refresh_hz`, `strict`). The default configuration tracks:
 
-```yaml
-profiles:
-  - name: "Sweet spot - RTX 4070 / 5050 / 5060 / 5070, under 450k"
-    any_keywords: []
-    all_keywords: []
-    none_keywords: [alkatrész, hibás, törött]
-    min_price: 150000
-    max_price: 450000
-    deal_price: 390000
-    specs:
-      gpu_any: ["4070", "5050", "5060", "5070"]
-      min_ram_gb: 16
-      min_storage_gb: 512
-      strict: false
-```
+- `RTX 5060 / 5070 – 500 alatt` (stretch: `520k`)
+- `RTX 4070 / 4080 – 500 alatt` (stretch: `520k`)
+- `Workstation / Quadro – 500 alatt` (stretch: `520k`)
+- `RTX 5050 / 4060 – 450 alatt` (stretch: `480k`)
+- `RTX 3060 / 3070 – 350 alatt`
+- `RTX 4050 / 3050 – 320 alatt`
+- `OLED bármilyen gép – 500 alatt` (stretch: `520k`)
+- `Üzleti érték – 32 GB RAM + 1 TB SSD, 400 alatt` (`strict: true`)
 
-`strict: true` means that a required specification must be recognised; the
-default (`false`) treats unknown values as "not disqualifying".
+### `sweet_spot` & Scoring
 
-`stretch_max_price` (optional) opens a small band above `max_price`: a listing
-between the two is still evaluated, but it is flagged as over budget in the
-notification and scores 5 points lower, so it never outranks an in-budget
-equivalent.
+When `sweet_spot.enabled: true` is set in `config.yaml`, every matched listing is scored directly out of **100 points** against your exact target machine (`100/100` is awarded **only** when every criterion is met):
 
-### Scoring
+| Points | Criterion | Notes |
+| --- | --- | --- |
+| **0–25** | GPU (6–8+ GB VRAM) | `25` for strong 8+ GB dGPUs (`RTX 4060/4070/5050/5060/5070`, `RTX A2000 8GB`/`A3000+`/`2000+ Ada`/`PRO 2000+`), `22` for 6 GB (`RTX 4050/3060/1000 Ada`), `18` for mid/unknown-VRAM dGPUs (`A2000`), `10` for 4 GB entry; `-4` penalty for low-TGP chassis (`MSI Thin/Cyborg/GF63`) |
+| **0–20** | RAM (32+ GB DDR5) | `20` for 32+ GB DDR5, `14` for 24 GB or 32 GB DDR4, `10` for 16 GB |
+| **0–15** | CPU (8+ cores / 16+ threads) | `15` for explicit 8c/16t+ or strong H/HX/Ryzen 7–9/Ultra 7–9/Core 7–9 class, `9` for 6c / mid-tier, `5` for other known CPUs |
+| **0–18** | Display (16" OLED) | `18` for 16" OLED, `15` for 15"/17" OLED, `9` for 15–17" non-OLED 165 Hz+ / 100% gamut, `6` for 15–17" standard IPS |
+| **0–10** | Hungarian keyboard | `10` for factory HU (text or vision photo), `6` for sticker overlay, `2` for unknown (`0` foreign) |
+| **0–12** | Price (`≤ 500 000 Ft`) | `12` within budget, `6` in `stretch_max_price` band |
 
-When `sweet_spot.enabled: true` is configured in `config.yaml`, listings are scored
-on a direct 0–100 scale against the buyer's exact target configuration (100/100 means
-every single target requirement is met):
+When `sweet_spot` is disabled, the classic heuristic (`40` base + `45` price + `20` specs, clamped to `100`) is used.
 
-| Points | Criterion |
-| --- | --- |
-| 0–25 | GPU (6–8+ GB VRAM, consumer RTX or workstation RTX A / Ada / PRO / Quadro; low-TGP chassis penalized) |
-| 0–20 | RAM (32+ GB DDR5) |
-| 0–15 | CPU (8+ cores / 16+ threads) |
-| 0–18 | Display (16" OLED ideal; 15"/17" supported) |
-| 0–10 | Hungarian keyboard (factory HU > sticker > unknown) |
-| 0–12 | Price (within budget, default ≤ 500k HUF) |
+### `comparison`
 
-When `sweet_spot` is disabled, the classic heuristic (40 base + 45 price + 20 specs)
-is used. Anything at or above `min_score` is delivered.
-
-## Comparison with your own machine
-
-`comparison.reference_cpu` sets a baseline processor:
+Set your current machine as a baseline (display-only, does not affect scoring):
 
 ```yaml
 comparison:
   reference_cpu: "i5-1135G7"
+  reference_screen_nits: 250
+  reference_screen_name: "IdeaPad 3 15ITL6"
+  reference_screen_srgb: 62
 ```
 
-The bot resolves its PassMark score once per run (the same lookup as for any
-advertised CPU) and adds the delta to the CPU field:
+---
 
-```
-Processzor
-i7-14700HX
-CPU Mark: 36 314
-+291% a te i5-1135G7-hez képest
-```
+## Keyboard layout & condition from photos
 
-The reference is display-only; it does not affect scoring.
+Optional and automatically enabled (`enabled: auto`) whenever a supported API key is present in the environment.
 
-## Deployment
+| Provider | `provider` | Example `model` | Secret name |
+| --- | --- | --- | --- |
+| Google AI Studio | `gemini` | `gemini-3.8-flash` | `GEMINI_API_KEY` |
+| OpenAI | `openai` | `gpt-4o-mini` | `OPENAI_API_KEY` |
+| Anthropic | `anthropic` | `claude-3-5-haiku-latest` | `ANTHROPIC_API_KEY` |
 
-### 1. Discord webhook
+For Gemini, the client downloads listing photos and sends them inline as base64 with the API key passed strictly in the `x-goog-api-key` HTTP header (never in the URL query string) and `responseMimeType: "application/json"`. A single prompt returns:
 
-Create a webhook for the target channel (Channel settings, Integrations,
-Webhooks) and copy the URL.
+- `layout`: `hu` / `foreign` / `unclear`
+- `confidence`: `0.0–1.0`
+- `sticker`: whether Hungarian letters are aftermarket stickers
+- `condition_note`: short Hungarian note if damage or original box/charger is clearly visible
+- `evidence`: concise justification
 
-### 2. Repository secret
+When `sweet_spot` is active, confirming a factory Hungarian keyboard via photo upgrades the score by `+8` (from unknown `2` → `10`), and a sticker overlay by `+4` (`2` → `6`). Foreign layouts above `min_confidence` are dropped and marked `excluded: true` so they never appear in the daily summary.
 
-Settings, Secrets and variables, Actions, New repository secret:
+---
 
-- Name: `DISCORD_WEBHOOK_URL`
-- Value: the webhook URL
+## Observability & logs
 
-The webhook is read from the environment only. It is never written to the
-repository, and `.env` is excluded by `.gitignore`.
+The bot keeps lightweight, public-repo-safe operational logs at three levels:
 
-### 3. First run
+1. **Structured run history (`state/runs.jsonl`)**
+   - One compact JSON line per real run (capped at the newest **120 entries / 45 days**).
+   - Tracks duration, status (`ok`/`error`), redacted error text, pages fetched, listings collected, deep-scan count, per-reason filter drops, vision checks/exclusions, alerts sent, active market median groups, and the top 5 new hits.
+   - Query locally anytime with **no network access**:
+     ```bash
+     python -m dealradar --stats
+     python -m dealradar --stats --stats-limit 20
+     ```
+2. **GitHub Actions Job Summary**
+   - Every Actions run posts a Markdown pipeline funnel table, filter drop breakdown, and clickable top-hits table to the run summary page.
+   - Guarded by `GITHUB_ACTIONS` so running `pytest` never pollutes the summary page.
+3. **Downloadable full debug logs (14-day artifact)**
+   - The scheduled workflow runs with `--log-file radar.log` (full `DEBUG` level) and uploads `radar-log-<run_number>` via `actions/upload-artifact@v4` with `if: always()` and `retention-days: 14`.
+   - You can pass `--log-file path/to/run.log` locally as well.
 
-Actions, "Hardverapró deal radar", Run workflow:
+---
 
-1. `test_webhook = true` sends a single test message.
-2. `dry_run = true` prints the matches without sending anything.
-3. An empty run is the real thing.
+## State files & public-repo safety
 
-### 4. Schedule
+Because this repository is designed to run cleanly as a **public** GitHub repository:
 
-`.github/workflows/radar.yml` runs at `15 4,9,14,19 * * *` UTC, which is roughly
-05:15, 10:15, 15:15 and 20:15 in Budapest. A second schedule at `45` past the same
-hours acts as a fallback: GitHub's scheduler is best-effort and occasionally skips
-a slot, and the de-duplication state makes a redundant run harmless.
+- **No credentials are ever stored in git.** All webhooks and API keys come from GitHub Actions Secrets (or a gitignored `.env` locally).
+- **Automatic log redaction.** `dealradar/runlog.py` runs `RedactingFilter` / `redact_secrets()` over file logs, `state/runs.jsonl` error fields, and Job Summaries, scrubbing Discord webhook URLs, Gemini `AIza...` keys, OpenAI/Anthropic `sk-...` keys, `Bearer` tokens, and `?key=` parameters.
+- **Header-only Gemini auth.** API keys are never embedded in request URLs.
+- **`.gitignore` protections.** `.env`, `.env.*`, `.cache/`, `config.local.yaml`, and `*.log` are excluded from version control.
 
-The run commits the updated `state/seen.json` back to the repository. If that
-step fails, enable Settings, Actions, General, Workflow permissions, "Read and
-write permissions".
+Files persisted in `state/` (committed back by the workflow via `git pull --rebase origin main && git push`):
 
-## Local development
+| File | Purpose | Retention |
+| --- | --- | --- |
+| `state/seen.json` | Notified ads, Vision-excluded ads (`excluded: true`), below-threshold price tracking (`watched`), and `meta.last_summary` | `60` days (`state_retention_days`) |
+| `state/market_prices.json` | Rolling marketplace price observations per GPU/CPU/brand group | `30` days |
+| `state/benchmarks_cache.json` | Cached PassMark CPU Mark and G3D Mark scores | `30` days |
+| `state/vision_cache.json` | Image-hash cache of Vision keyboard/condition verdicts | `60` days |
+| `state/runs.jsonl` | Compact structured telemetry for each real run | `120` runs / `45` days |
+
+---
+
+## Local development & CLI reference
 
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt -r requirements-dev.txt
+cp .env.example .env    # Windows PowerShell: Copy-Item .env.example .env
+# edit .env and paste your DISCORD_WEBHOOK_URL
 
-cp .env.example .env          # then paste the webhook URL
+python -m dealradar --self-check
 python -m dealradar --dry-run --max-pages 1
-python -m dealradar --dry-run --show-all --max-pages 2
-python -m dealradar --test-webhook
+python -m dealradar --dry-run --show-all --max-pages 2 --log-file local.log
+python -m dealradar --stats
 ```
 
-Useful flags:
-
-| Flag | Effect |
+| Flag | Description |
 | --- | --- |
-| `--dry-run` | Print matches, send nothing |
-| `--show-all` | Print every scored match, including below the threshold |
-| `--max-pages N` | Override pages per watch |
-| `--watch NAME` | Run a single watch |
-| `--cache` | Cache downloaded HTML in `.cache/` |
-| `--self-check` | Validate the config, the Discord webhook and access to Hardverapró without scanning |
-| `-v` | Debug logging |
+| `--config PATH` | YAML configuration file (default: `config.yaml`) |
+| `--dry-run` | Run pipeline and print matches without sending Discord messages or mutating state |
+| `--show-all` | Show all threshold-passing hits, including already-seen ones |
+| `--max-pages N` | Override `max_pages` per watch |
+| `--watch NAME` | Run only watches whose name contains `NAME` |
+| `--cache` | Cache downloaded HTML in `.cache/` for faster tuning |
+| `--self-check` | Validate config, vision model availability, Discord webhook, and Hardverapró access |
+| `--test-webhook` | Send a single test notification to Discord |
+| `--log-file PATH` | Write redacted `DEBUG`-level log output to `PATH` |
+| `--stats` | Display run history, success rate, filter drop stats, and recent runs from `state/runs.jsonl` |
+| `--stats-limit N` | Number of recent runs shown by `--stats` (default: `10`) |
+| `-v`, `--verbose` | Enable `DEBUG` logging on `stderr` |
 
-`--show-all` is the main tuning tool: it shows whether nearby candidates land at
-45-49 points (lower `min_score`) or whether the profile is simply wrong.
+---
 
 ## Testing
 
@@ -380,58 +321,37 @@ Useful flags:
 python -m pytest -q
 ```
 
-The suite covers parsing, specification extraction, profile matching, scoring,
-market medians, state handling and embed construction. HTML fixtures are real
-snapshots of Hardverapró pages, so a markup change breaks the tests before it
-breaks the bot. No network access is required.
+All tests run completely offline using real Hardverapró HTML snapshots in `tests/fixtures/`, covering parsing, consumer & workstation GPU extraction, VRAM/TGP & CPU core/thread detection, business screen-size heuristics, boilerplate stripping, negation guards, `sweet_spot` 0–100 scoring, rolling market medians, persistent caches, Vision header auth & bonus scoring, Discord embed construction, HTTP 503 backoff, secret redaction, and `RunLog` / `--stats`.
 
-## Data sources and rate limits
+---
 
-- **Hardverapró.** Public category pages only. The client respects
-  `crawl-delay: 1` and never uses the paginated search endpoint, which
-  `robots.txt` disallows. A run touches 3 category pages and up to 40 ad pages.
-- **PassMark.** One request per distinct CPU or GPU among the notified ads,
-  normally a handful per run. If the site is unavailable, scores are omitted and
-  the notification still goes out.
-- **Vision (optional).** Public listing photo URLs are sent to the configured
-  provider (OpenAI or Anthropic) only for otherwise qualifying ads whose keyboard
-  layout is unknown. Results are cached; nothing else leaves the machine.
-- **Specification link.** A Google search for the model, because manufacturer
-  URLs differ per brand and per generation.
+## Data sources & rate limits
+
+- **Hardverapró.** Public category pages only, obeying `crawl-delay: 1` (`request_delay: 1.5 s` default) and never touching disallowed search endpoints. Handles transient `429`/`503` responses with bounded exponential backoff (`4 s → 8 s → 16 s`).
+- **PassMark.** Queried once per distinct unseen CPU/GPU and cached persistently for 30 days. Gracefully omitted if unavailable.
+- **Vision (optional).** Sent only for qualifying ads with unknown keyboard layout and images, capped by `max_checks_per_run` and cached by image hash.
+- **Specification links.** Google search links (no scraping of manufacturer sites).
+
+---
 
 ## Design notes
 
-**Why GitHub Actions.** The workload is a few dozen HTTP requests three times a
-day. A cron job on a server would cost money and attention; Actions provides
-both for free on public repositories.
+- **Why GitHub Actions?** The workload is a few dozen polite HTTP requests per window. GitHub Actions schedules, runs, logs, and stores artifacts for free on public repositories.
+- **Why JSON/JSONL in git instead of a database?** Total state is tiny, human-inspectable, diffable in git history, and survives ephemeral runner teardown without cache eviction re-sending old deals.
+- **Why fixtures instead of live tests?** Selectors break silently; real HTML snapshots fail fast in CI whenever markup changes.
+- **Why strict secret redaction?** On a public repository, logs, summaries, and committed JSONL must be provably safe by default.
 
-**Why no database.** The only state is "which ads have been seen". A JSON file
-committed by the workflow is sufficient, survives runner recycling, and makes
-the state inspectable and diffable in the repository history. Actions cache is
-evicted and would re-notify.
-
-**Why fixtures instead of live tests.** Scrapers break silently. Committing real
-HTML snapshots means the parser is tested against the actual markup, and a test
-failure points directly at the broken selector.
-
-**Why "unknown" is not "no".** Most ads omit half of the specifications. Treating
-missing RAM as disqualifying would remove most of the market, so optional specs
-only add points. Profiles that depend entirely on specifications (for example
-"32 GB + 1 TB") use `strict: true` to require them.
-
-**Why the score is relative.** Absolute prices age badly. The bot combines a
-hand-set target price with a median computed from the current snapshot, so it
-adapts to the market without retraining or a price database.
+---
 
 ## Limitations
 
-- The parser is tied to Hardverapró's markup. Selectors live in `parse.py` and
-  are covered by fixtures.
-- Hungarian market only; the text normalisation and filters assume Hungarian.
-- No authentication is used. Only publicly visible pages are read.
-- The score is a heuristic. It narrows the list; it does not replace checking the
-  ad, the seller's history and the machine itself.
+- Selectors in `dealradar/parse.py` are tailored to Hardverapró's HTML layout (protected by fixtures).
+- Hungarian-language marketplace only.
+- Reads publicly visible pages only (no login/authentication).
+- Scores rank listings against your configured criteria; always verify the ad, seller history, and hardware before purchasing.
 - Not affiliated with Hardverapró or PROHARDVER Informatikai Kft.
+
+---
 
 ## License
 
@@ -441,16 +361,11 @@ adapts to the market without retraining or a price database.
 
 ## Magyar összefoglaló
 
-A `hardverapro-bot` egy Hardverapró-figyelő, ami GitHub Actionsön fut naponta
-négy idősávban, és Discordra küldi a beállított szempontok szerint jó árúnak számító
-laptopokat. A hirdetésekből kinyeri a processzort, videokártyát, memóriát,
-tárolót, kijelzőt és a billentyűzet kiosztását, PassMark-pontszámot rendel a
-CPU-hoz és a GPU-hoz, majd 0-100 közötti pontszámmal rangsorolja őket.
+A **`hardverapro-bot`** egy szervermentes Hardverapró-figyelő, amely GitHub Actionsön fut naponta **négy idősávban** (tartalék futással), és Discordra küldi a beállított szempontok szerint legjobb laptopokat.
 
-A beállítás a `config.yaml` fájlban van: milyen kategóriát figyeljen, milyen
-szavakat zárjon ki, mekkora az árplafon, és mely hardver-kombinációk számítanak
-jó dealnek. A már elküldött hirdetéseket a `state/seen.json` tartja nyilván,
-amit a workflow minden futás után visszakommitol.
+- **Gamer és üzleti/workstation gépek:** felismeri a fogyasztói RTX kártyák mellett a `Quadro`, `RTX A`, `RTX Ada` és `RTX PRO` GPU-kat, a VRAM/TGP adatokat (45W-os széria figyelmeztetéssel), a CPU mag/szál számát, valamint a `Precision`, `Latitude`, `ThinkPad`, `EliteBook`, `ProBook` és `ZBook` 15–17"-os típuskódjait.
+- **Valódi 100/100 Sweet Spot pontozás:** a `config.yaml`-ban lévő `sweet_spot` blokk pontosan az álomgépedhez mér (pl. 6–8+ GB VRAM + 32 GB DDR5 + 8 mag/16 szál + 16" OLED + magyar billentyűzet ≤ 500 000 Ft), és a Discord kártyán a `hiányzik:` sorban azt is megmutatja, miben tér el a hirdetés.
+- **Piaci medián, árkövetés és cache:** 30 napos piaci ár-történet (`state/market_prices.json`), küszöb alatti áresés-figyelés (`state/seen.json`), tartós PassMark cache (`state/benchmarks_cache.json`), és opcionális Gemini/OpenAI/Anthropic fotós billentyűzet- és állapotellenőrzés (`state/vision_cache.json`).
+- **Nyilvános repóra kész naplózás:** strukturált `state/runs.jsonl` futási napló (`python -m dealradar --stats`), GitHub Actions Job Summary, 14 napig letölthető `radar.log` artifact, és automatikus titok-maszkolás (webhookok és API-kulcsok sosem kerülhetnek logba vagy gitbe).
 
-Helyi futtatás: `.env` fájlba másolt webhook URL, majd
-`python -m dealradar --dry-run`.
+Helyi futtatás: `.env` fájlba másolt `DISCORD_WEBHOOK_URL`, majd `python -m dealradar --dry-run` (vagy `python -m dealradar --stats` a futási statisztikákhoz).

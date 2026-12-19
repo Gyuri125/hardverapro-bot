@@ -1,6 +1,6 @@
 name: Hardverapró deal radar
 
-# Naponta 3x fut (UTC-ben megadva), plusz egy tartalek idosav.
+# Naponta 4 idősávban fut (UTC-ben megadva), plusz egy tartalék idősáv.
 on:
   schedule:
     # GitHub a cron-t UTC-ben értelmezi. Budapest = UTC+1 (tél) / UTC+2 (nyár),
@@ -84,7 +84,16 @@ jobs:
           if [ "${{ inputs.test_webhook }}" = "true" ]; then ARGS="$ARGS --test-webhook"; fi
           if [ -n "${{ inputs.max_pages }}" ]; then ARGS="$ARGS --max-pages ${{ inputs.max_pages }}"; fi
           echo "Futtatás ezekkel a kapcsolókkal: $ARGS"
-          python -m dealradar --config config.yaml $ARGS
+          python -m dealradar --config config.yaml --log-file radar.log $ARGS
+
+      - name: Futási log feltöltése (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: radar-log-${{ github.run_number }}
+          path: radar.log
+          retention-days: 14
+          if-no-files-found: ignore
 
       - name: Állapot (látott hirdetések) visszakommitolása
         if: always()

@@ -21,60 +21,67 @@ def _clean_text(listing: Listing) -> str:
 # --------------------------------------------------------------------------
 
 
-def passes_filters(listing: Listing, filters: WatchedFilters, *, final: bool = False) -> bool:
-    """Kemény szűrők: ár, tiltott szavak, eladó, hely, hirdetés típusa.
+def filter_reason(listing: Listing, filters: WatchedFilters, *, final: bool = False) -> str | None:
+    """Az első szűrési ok, amiért kiesik a hirdetés, vagy None, ha átmegy.
 
     `final=False`: a cím alapján döntünk, a leírás még nem ismert.
     `final=True`:  a részoldal már beolvasva, ilyenkor az ismeretlen
                    képernyőméret is kizárható.
     """
     if listing.price is None:
-        return False
-    if listing.price < filters.min_price or listing.price > filters.max_price:
-        return False
+        return "no_price"
+    if listing.price < filters.min_price:
+        return "price_low"
+    if listing.price > filters.max_price:
+        return "price_high"
     if filters.exclude_promoted and listing.promoted:
-        return False
+        return "promoted"
     if not filters.allow_business and listing.is_business:
-        return False
+        return "business"
     if filters.min_seller_rating is not None and listing.seller_rating < filters.min_seller_rating:
-        return False
+        return "seller_rating"
     if listing.intent and "keres" in norm(listing.intent):
-        return False
+        return "intent_wanted"
     if filters.keyboard == "hu" and listing.specs.keyboard == "foreign":
-        return False
+        return "keyboard_foreign"
 
     if filters.min_screen_inch:
         screen = listing.specs.screen_inch
         if screen is None:
             if final and filters.screen_unknown == "reject":
-                return False
+                return "screen_unknown"
         elif screen < filters.min_screen_inch:
-            return False
+            return "screen_small"
 
     if filters.min_cpu_year:
         year = listing.specs.cpu_year
         if year is None:
             if final and filters.cpu_year_unknown == "reject":
-                return False
+                return "cpu_year_unknown"
         elif year < filters.min_cpu_year:
-            return False
+            return "cpu_old"
 
     if filters.min_memory_gen and listing.specs.memory_gen is not None:
         if listing.specs.memory_gen < filters.min_memory_gen:
-            return False
+            return "ddr_old"
 
     text = _clean_text(listing)
     if filters.include_keywords and not any(norm(k) in text for k in filters.include_keywords):
-        return False
+        return "include_keyword"
     if any(norm(k) in text for k in filters.exclude_keywords):
-        return False
+        return "exclude_keyword"
 
     if filters.locations:
         location = norm(listing.location)
         if not any(norm(loc) in location for loc in filters.locations):
-            return False
+            return "location"
 
-    return True
+    return None
+
+
+def passes_filters(listing: Listing, filters: WatchedFilters, *, final: bool = False) -> bool:
+    """Kemény szűrők: ár, tiltott szavak, eladó, hely, hirdetés típusa."""
+    return filter_reason(listing, filters, final=final) is None
 
 
 # --------------------------------------------------------------------------

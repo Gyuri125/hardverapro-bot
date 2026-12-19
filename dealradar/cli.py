@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -21,9 +22,18 @@ from .parse import enrich, page_url, parse_detail_page, parse_list_page
 from .rules import (
     best_hit,
     compute_market_medians,
+    filter_reason,
     market_key,
     passes_filters,
     sweet_spot_keyboard_points,
+)
+from .runlog import (
+    RedactingFilter,
+    RunLog,
+    RunRecord,
+    format_stats,
+    format_step_summary,
+    redact_secrets,
 )
 from .specs import extract, norm, strip_boilerplate
 from .state import MarketPriceHistory, SeenState
@@ -34,13 +44,52 @@ log = logging.getLogger("dealradar")
 USER_AGENT = "apro-deal-radar/1.0 (+https://github.com/Gyuri125/hardverapro-bot)"
 
 
-def _setup_logging(verbose: bool) -> None:
-    logging.basicConfig(
-        level=logging.DEBUG if verbose else logging.INFO,
-        format="%(asctime)s  %(levelname)-7s %(message)s",
-        datefmt="%H:%M:%S",
-        stream=sys.stderr,
-    )
+def _setup_logging(verbose: bool, log_file: str | Path | None = None) -> None:
+    fmt = logging.Formatter("%(asctime)s  %(levelname)-7s %(message)s", datefmt="%H:%M:%S")
+    root = logging.getLogger()
+    root.setLevel(logging.DEBUG if (verbose or log_file) else logging.INFO)
+
+    # Ha korábban már konfigurálva lett (pl. tesztből többször futtatva), ne duplázzunk handlert.
+    if not any(getattr(h, "_dealradar_stream", False) for h in root.handlers):
+        stream_handler = logging.StreamHandler(sys.stderr)
+        stream_handler._dealradar_stream = True  # type: ignore[attr-defined]
+        stream_handler.setFormatter(fmt)
+        stream_handler.setLevel(logging.DEBUG if verbose else logging.INFO)
+        stream_handler.addFilter(RedactingFilter())
+        root.addHandler(stream_handler)
+    else:
+        for h in root.handlers:
+            if getattr(h, "_dealradar_stream", False):
+                h.setLevel(logging.DEBUG if verbose else logging.INFO)
+
+    if log_file:
+        path = Path(log_file)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        resolved = path.resolve()
+        for existing in list(root.handlers):
+            if getattr(existing, "_dealradar_log_file", None) == resolved:
+                root.removeHandler(existing)
+                existing.close()
+        file_handler = logging.FileHandler(resolved, mode="w", encoding="utf-8")
+        file_handler._dealradar_log_file = resolved  # type: ignore[attr-defined]
+        file_handler.setFormatter(fmt)
+        file_handler.setLevel(logging.DEBUG)
+        file_handler.addFilter(RedactingFilter())
+        root.addHandler(file_handler)
+
+
+def _write_step_summary(markdown: str) -> None:
+    """GitHub Actions Job Summary írása kizárólag valós Actions futás közben."""
+    if not os.environ.get("GITHUB_ACTIONS"):
+        return
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not summary_path:
+        return
+    try:
+        with open(summary_path, "a", encoding="utf-8") as handle:
+            handle.write(redact_secrets(markdown) + "\n")
+    except OSError:  # pragma: no cover
+        pass
 
 
 def _ci_error(title: str, message: str) -> None:
@@ -59,7 +108,14 @@ def _ci_notice(message: str) -> None:
 # --------------------------------------------------------------------------
 
 
-def collect(config: Config, fetcher: Fetcher, *, cache: bool, max_pages: int | None = None) -> list[Listing]:
+def collect(
+    config: Config,
+    fetcher: Fetcher,
+    *,
+    cache: bool,
+    max_pages: int | None = None,
+    stats: dict | None = None,
+) -> list[Listing]:
     listings: dict[str, Listing] = {}
     failed = 0
 
@@ -80,6 +136,8 @@ def collect(config: Config, fetcher: Fetcher, *, cache: bool, max_pages: int | N
                 failed += 1
                 log.error("Nem sikerült letölteni: %s (%s)", url, exc)
                 break
+            if stats is not None:
+                stats["pages_fetched"] = stats.get("pages_fetched", 0) + 1
             found = parse_list_page(html, url)
             if not found:
                 break
@@ -123,19 +181,24 @@ def prepare(
     listings: list[Listing],
     *,
     cache: bool,
+    stats: dict | None = None,
 ) -> list[Listing]:
     """Watch szűrők + opcionális részoldal-letöltés (deep scan)."""
     candidates: list[Listing] = []
     seen_urls: set[str] = set()
     watches_by_name = {w.name: w for w in config.watches}
+    drops: dict[str, int] = stats.setdefault("filter_drops", {}) if stats is not None else {}
 
     for listing in listings:
         if listing.uadid in seen_urls:
             continue
         applicable = _watches_for(listing, config, watches_by_name)
-        if any(passes_filters(listing, watch.filters) for watch in applicable):
+        reasons = [filter_reason(listing, watch.filters) for watch in applicable]
+        if any(r is None for r in reasons):
             seen_urls.add(listing.uadid)
             candidates.append(listing)
+        elif stats is not None and reasons and reasons[0]:
+            drops[reasons[0]] = drops.get(reasons[0], 0) + 1
 
     if not config.settings.deep_scan or not candidates:
         return candidates
@@ -174,14 +237,20 @@ def prepare(
         listing.specs = extract(listing.text, listing.title)
         enriched[listing.uadid] = listing
 
+    if stats is not None:
+        stats["deep_scanned"] = stats.get("deep_scanned", 0) + len(enriched)
+
     # A deep scan után a leírásban talált tiltott szavak és a képernyőméret
     # is számítanak. A szűrést minden jelöltre alkalmazzuk: ha a méret nem
     # derült ki (mert nem került sorra a deep scanben), az is kiesik.
     result: list[Listing] = []
     for listing in candidates:
         applicable = _watches_for(listing, config, watches_by_name)
-        if not any(passes_filters(listing, watch.filters, final=True) for watch in applicable):
+        reasons = [filter_reason(listing, watch.filters, final=True) for watch in applicable]
+        if not any(r is None for r in reasons):
             log.debug("Kiszűrve a leírás/méret alapján: %s", listing.title)
+            if stats is not None and reasons and reasons[0]:
+                drops[reasons[0]] = drops.get(reasons[0], 0) + 1
             continue
         result.append(listing)
     return result
@@ -263,7 +332,12 @@ def evaluate_partitioned(
 # --------------------------------------------------------------------------
 
 
-def refine_keyboards(config: Config, hits: list[Hit]) -> tuple[list[Hit], list[Hit]]:
+def refine_keyboards(
+    config: Config,
+    hits: list[Hit],
+    *,
+    stats: dict | None = None,
+) -> tuple[list[Hit], list[Hit]]:
     """Fotó alapján pontosítja a billentyűzet-kiosztást.
 
     Csak azokra a találatokra fut, ahol a szövegből nem derült ki a kiosztás,
@@ -354,6 +428,8 @@ def refine_keyboards(config: Config, hits: list[Hit]) -> tuple[list[Hit], list[H
             kept.append(hit)
 
     kept.sort(key=lambda h: (-h.score, h.listing.price or 0))
+    if stats is not None:
+        stats["vision_checked"] = stats.get("vision_checked", 0) + checks
     cache.save()
     return kept, excluded
 
@@ -615,24 +691,40 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="csak egy tesztüzenetet küld a Discord webhookra, majd kilép",
     )
+    parser.add_argument(
+        "--log-file",
+        default=None,
+        help="részletes (DEBUG) futási napló mentése fájlba",
+    )
+    parser.add_argument(
+        "--stats",
+        action="store_true",
+        help="futási statisztikák kiírása a state/runs.jsonl alapján, hálózat nélkül",
+    )
+    parser.add_argument(
+        "--stats-limit",
+        type=int,
+        default=10,
+        help="ennyi legutóbbi futás jelenjen meg a --stats kimenetben (alap: 10)",
+    )
     parser.add_argument("-v", "--verbose", action="store_true", help="részletes napló")
     return parser
 
 
 def maybe_send_summary(
     config: Config, state: SeenState, webhook: str | None, *, dry_run: bool
-) -> None:
+) -> bool:
     """Naponta egyszer, a beállított óra után összefoglalót küld."""
     if not config.settings.daily_summary or not webhook:
-        return
+        return False
 
     now = datetime.now(timezone.utc)
     if now.hour < config.settings.daily_summary_hour:
-        return
+        return False
 
     today = now.date().isoformat()
     if state.meta.get("last_summary") == today:
-        return
+        return False
 
     items = [
         item
@@ -640,17 +732,18 @@ def maybe_send_summary(
         if not item.get("excluded") and (item.get("notified_at") or "").startswith(today)
     ]
     if not items:
-        return
+        return False
 
     send_summary(webhook, today, items, dry_run=dry_run)
     log.info("Napi összefoglaló elküldve (%d találat)", len(items))
     if not dry_run:
         state.meta["last_summary"] = today
         state.dirty = True
+    return True
 
 
 def run(args: argparse.Namespace) -> int:
-    _setup_logging(args.verbose)
+    _setup_logging(args.verbose, log_file=getattr(args, "log_file", None))
 
     # Helyi fejlesztéshez: a .env fájlból is beolvassa a webhookot.
     # GitHubon nincs .env, ott a Secretből jön.
@@ -658,6 +751,12 @@ def run(args: argparse.Namespace) -> int:
         log.debug(".env betöltve")
 
     config = load_config(args.config)
+    state_dir = Path(config.settings.state_file).parent
+    run_log = RunLog(state_dir / "runs.jsonl")
+
+    if getattr(args, "stats", False):
+        print(format_stats(run_log.load(), limit=getattr(args, "stats_limit", 10)))
+        return 0
 
     webhook = config.settings.webhook_url
     if args.test_webhook:
@@ -697,7 +796,6 @@ def run(args: argparse.Namespace) -> int:
         cache_dir=cache_dir,
     )
 
-    state_dir = Path(config.settings.state_file).parent
     state = SeenState(config.settings.state_file, config.settings.state_retention_days)
     state.load()
     removed = state.prune()
@@ -708,84 +806,163 @@ def run(args: argparse.Namespace) -> int:
     market_history.load()
     market_history.prune()
 
+    started = time.monotonic()
+    stats: dict = {}
+    listings_count = 0
+    candidates_count = 0
+    hits_count = 0
+    new_hits_count = 0
+    skipped = 0
+    excluded_count = 0
+    medians_count = 0
+    summary_sent = False
+    sent: set[str] = set()
+    top_hits_payload: list[dict] = []
+
     log.info("Indulás: %d figyelő, %d profil", len(config.watches), len(config.profiles))
-    listings = collect(config, fetcher, cache=args.cache, max_pages=args.max_pages)
-    log.info("Összes egyedi hirdetés: %d", len(listings))
+    try:
+        listings = collect(config, fetcher, cache=args.cache, max_pages=args.max_pages, stats=stats)
+        listings_count = len(listings)
+        log.info("Összes egyedi hirdetés: %d", listings_count)
 
-    candidates = prepare(config, fetcher, listings, cache=args.cache)
-    log.info("Szűrők után: %d", len(candidates))
+        candidates = prepare(config, fetcher, listings, cache=args.cache, stats=stats)
+        candidates_count = len(candidates)
+        log.info("Szűrők után: %d", candidates_count)
 
-    medians = collect_market_medians(config, listings, market_history, persist=not dry)
-    hits, below_hits = evaluate_partitioned(config, candidates, medians=medians)
-    log.info("Küszöb feletti találat: %d", len(hits))
+        medians = collect_market_medians(config, listings, market_history, persist=not dry)
+        medians_count = len(medians)
+        hits, below_hits = evaluate_partitioned(config, candidates, medians=medians)
+        hits_count = len(hits)
+        log.info("Küszöb feletti találat: %d", hits_count)
 
-    if not dry:
-        for bhit in below_hits:
-            state.record_watched(
-                bhit.listing.uadid,
-                bhit.listing.price,
-                bhit.score,
-                bhit.listing.title,
-            )
+        if not dry:
+            for bhit in below_hits:
+                state.record_watched(
+                    bhit.listing.uadid,
+                    bhit.listing.price,
+                    bhit.score,
+                    bhit.listing.title,
+                )
 
-    new_hits: list[Hit] = []
-    for hit in hits:
-        uadid = hit.listing.uadid
-        if state.is_new(uadid):
-            watched_drop = state.watched_price_drop(
+        new_hits: list[Hit] = []
+        for hit in hits:
+            uadid = hit.listing.uadid
+            if state.is_new(uadid):
+                watched_drop = state.watched_price_drop(
+                    uadid, hit.listing.price, config.settings.renotify_price_drop_percent
+                )
+                if watched_drop:
+                    hit.previous_price, hit.price_drop_pct = watched_drop
+                new_hits.append(hit)
+                continue
+            drop = state.price_drop(
                 uadid, hit.listing.price, config.settings.renotify_price_drop_percent
             )
-            if watched_drop:
-                hit.previous_price, hit.price_drop_pct = watched_drop
-            new_hits.append(hit)
-            continue
-        drop = state.price_drop(
-            uadid, hit.listing.price, config.settings.renotify_price_drop_percent
+            if drop:
+                hit.previous_price, hit.price_drop_pct = drop
+                new_hits.append(hit)
+
+        skipped = len(hits) - len(new_hits)
+        if skipped:
+            log.info("%d találat már ismert, kihagyva", skipped)
+
+        excluded: list[Hit] = []
+        if new_hits:
+            new_hits, excluded = refine_keyboards(config, new_hits, stats=stats)
+            excluded_count = len(excluded)
+            if excluded and not dry:
+                for hit in excluded:
+                    state.mark(hit, excluded=True)
+
+        new_hits_count = len(new_hits)
+        new_hits = new_hits[: config.settings.max_notifications]
+        if new_hits:
+            bench_cache = state_dir / "benchmarks_cache.json"
+            bench = attach_benchmarks(fetcher, new_hits, cache_path=bench_cache)
+            attach_comparison(config, bench, new_hits)
+            attach_screen_comparison(config, new_hits)
+            if not dry:
+                bench.save_cache()
+
+        if excluded:
+            excluded_ids = {id(hit) for hit in excluded}
+            hits = [hit for hit in hits if id(hit) not in excluded_ids]
+            hits_count = len(hits)
+
+        top_hits_payload = [
+            {
+                "score": hit.score,
+                "price": hit.listing.price,
+                "profile": hit.profile,
+                "title": hit.listing.title,
+                "url": hit.listing.url_abs,
+            }
+            for hit in new_hits[:5]
+        ]
+
+        print_table(hits if args.show_all else new_hits)
+
+        if new_hits:
+            sent = send(webhook or "", new_hits, dry_run=dry)
+            if not dry:
+                for hit in new_hits:
+                    if hit.listing.uadid in sent:
+                        state.mark(hit)
+
+        summary_sent = maybe_send_summary(config, state, webhook, dry_run=dry)
+
+        if not dry:
+            state.save()
+            market_history.save()
+    except (FetchError, RuntimeError) as exc:
+        record = RunRecord(
+            duration_sec=time.monotonic() - started,
+            status="error",
+            error=redact_secrets(str(exc)),
+            dry_run=dry,
+            pages_fetched=stats.get("pages_fetched", 0),
+            listings_collected=listings_count,
+            deep_scanned=stats.get("deep_scanned", 0),
+            after_filters=candidates_count,
+            hits_total=hits_count,
+            new_hits=new_hits_count,
+            skipped_seen=skipped,
+            vision_checked=stats.get("vision_checked", 0),
+            vision_excluded=excluded_count,
+            sent=len(sent),
+            summary_sent=summary_sent,
+            market_medians_count=medians_count,
+            filter_drops=stats.get("filter_drops") or {},
+            top_hits=top_hits_payload,
         )
-        if drop:
-            hit.previous_price, hit.price_drop_pct = drop
-            new_hits.append(hit)
-
-    skipped = len(hits) - len(new_hits)
-    if skipped:
-        log.info("%d találat már ismert, kihagyva", skipped)
-
-    excluded: list[Hit] = []
-    if new_hits:
-        new_hits, excluded = refine_keyboards(config, new_hits)
-        if excluded and not dry:
-            for hit in excluded:
-                state.mark(hit, excluded=True)
-
-    new_hits = new_hits[: config.settings.max_notifications]
-    if new_hits:
-        bench_cache = state_dir / "benchmarks_cache.json"
-        bench = attach_benchmarks(fetcher, new_hits, cache_path=bench_cache)
-        attach_comparison(config, bench, new_hits)
-        attach_screen_comparison(config, new_hits)
         if not dry:
-            bench.save_cache()
+            run_log.append(record)
+        _write_step_summary(format_step_summary(record))
+        raise
 
-    if excluded:
-        excluded_ids = {id(hit) for hit in excluded}
-        hits = [hit for hit in hits if id(hit) not in excluded_ids]
-
-    print_table(hits if args.show_all else new_hits)
-
-    sent: set[str] = set()
-    if new_hits:
-        sent = send(webhook or "", new_hits, dry_run=dry)
-        if not dry:
-            for hit in new_hits:
-                if hit.listing.uadid in sent:
-                    state.mark(hit)
-
-    maybe_send_summary(config, state, webhook, dry_run=dry)
-
+    record = RunRecord(
+        duration_sec=time.monotonic() - started,
+        status="ok",
+        dry_run=dry,
+        pages_fetched=stats.get("pages_fetched", 0),
+        listings_collected=listings_count,
+        deep_scanned=stats.get("deep_scanned", 0),
+        after_filters=candidates_count,
+        hits_total=hits_count,
+        new_hits=new_hits_count,
+        skipped_seen=skipped,
+        vision_checked=stats.get("vision_checked", 0),
+        vision_excluded=excluded_count,
+        sent=len(sent),
+        summary_sent=summary_sent,
+        market_medians_count=medians_count,
+        filter_drops=stats.get("filter_drops") or {},
+        top_hits=top_hits_payload,
+    )
     if not dry:
-        state.save()
-        market_history.save()
-    log.info("Kész. Elküldve: %d, state mérete: %d", len(sent), len(state))
+        run_log.append(record)
+    _write_step_summary(format_step_summary(record))
+    log.info("Kész. Elküldve: %d, state mérete: %d (%.1fs)", len(sent), len(state), record.duration_sec)
     return 0
 
 
