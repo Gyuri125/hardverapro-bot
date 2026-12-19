@@ -19,6 +19,12 @@
    "evidence": "Német QWERTZ kiosztás, a P mellett Ü, az L mellett Ö és Ä betűkkel.",
    "layout": "foreign"
   },
+  "2248fdab6345b9c7510d": {
+   "at": "2026-12-19T10:09:15+00:00",
+   "confidence": 1.0,
+   "evidence": "Gyári magyar kiosztás dedikált í, ő, ú, é, á és ű billentyűkkel.",
+   "layout": "hu"
+  },
   "3e68d20c7d7802e730b1": {
    "at": "2026-12-05T02:06:02+00:00",
    "confidence": 0.0,
@@ -89,6 +95,6 @@
    "layout": "foreign"
   }
  },
- "updated_at": "2026-12-18T22:52:18+00:00",
+ "updated_at": "2026-12-19T10:10:21+00:00",
  "version": 1
 }

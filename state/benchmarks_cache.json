@@ -108,6 +108,12 @@
    "name": "Intel Core i5-13450HX",
    "score": 24263
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i5-13500H": {
+   "at": "2026-12-19T10:10:27+00:00",
+   "kind": "cpu",
+   "name": "Intel Core i5-13500HX",
+   "score": 27369
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i7-12700H": {
    "at": "2026-12-16T15:39:48+00:00",
    "kind": "cpu",
@@ -175,6 +181,6 @@
    "score": 16791
   }
  },
- "updated_at": "2026-12-18T19:00:21+00:00",
+ "updated_at": "2026-12-19T10:10:30+00:00",
  "version": 1
 }
