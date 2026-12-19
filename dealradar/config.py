@@ -186,6 +186,22 @@ class VisionConfig:
 
 
 @dataclass
+class SweetSpotConfig:
+    """Az ideális (100/100) gép célparaméterei."""
+
+    enabled: bool = False
+    max_price: int = 500_000
+    min_ram_gb: int = 32
+    min_memory_gen: int = 5
+    min_cpu_cores: int = 8
+    min_cpu_threads: int = 16
+    target_screen_inch: float = 16.0
+    prefer_oled: bool = True
+    min_vram_gb: int = 6
+    prefer_hungarian_keyboard: bool = True
+
+
+@dataclass
 class Config:
     settings: Settings = field(default_factory=Settings)
     watches: list[Watch] = field(default_factory=list)
@@ -193,6 +209,7 @@ class Config:
     market: MarketCompare = field(default_factory=MarketCompare)
     vision: VisionConfig = field(default_factory=VisionConfig)
     comparison: ComparisonConfig = field(default_factory=ComparisonConfig)
+    sweet_spot: SweetSpotConfig = field(default_factory=SweetSpotConfig)
 
     def profile_names(self) -> list[str]:
         return [p.name for p in self.profiles]
@@ -475,6 +492,24 @@ def load_config(path: str | Path) -> Config:
         ),
     )
 
+    ss = _require_mapping(data.get("sweet_spot") or {}, "sweet_spot")
+    sweet_spot = SweetSpotConfig(
+        enabled=_as_bool(ss.get("enabled"), "sweet_spot.enabled", False),
+        max_price=_as_int(ss.get("max_price"), "sweet_spot.max_price", 500_000),
+        min_ram_gb=_as_int(ss.get("min_ram_gb"), "sweet_spot.min_ram_gb", 32),
+        min_memory_gen=_as_int(ss.get("min_memory_gen"), "sweet_spot.min_memory_gen", 5),
+        min_cpu_cores=_as_int(ss.get("min_cpu_cores"), "sweet_spot.min_cpu_cores", 8),
+        min_cpu_threads=_as_int(ss.get("min_cpu_threads"), "sweet_spot.min_cpu_threads", 16),
+        target_screen_inch=_as_float(
+            ss.get("target_screen_inch"), "sweet_spot.target_screen_inch", 16.0
+        ),
+        prefer_oled=_as_bool(ss.get("prefer_oled"), "sweet_spot.prefer_oled", True),
+        min_vram_gb=_as_int(ss.get("min_vram_gb"), "sweet_spot.min_vram_gb", 6),
+        prefer_hungarian_keyboard=_as_bool(
+            ss.get("prefer_hungarian_keyboard"), "sweet_spot.prefer_hungarian_keyboard", True
+        ),
+    )
+
     return Config(
         settings=settings,
         watches=watches,
@@ -482,4 +517,5 @@ def load_config(path: str | Path) -> Config:
         market=market,
         vision=vision,
         comparison=comparison,
+        sweet_spot=sweet_spot,
     )

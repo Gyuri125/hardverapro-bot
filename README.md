@@ -275,14 +275,21 @@ equivalent.
 
 ### Scoring
 
-| Points | Source |
-| --- | --- |
-| 0-40 | Profile match (base) |
-| 0-45 | Price advantage versus the target price or market median; 20% below target is full marks, and a price at the target still scores |
-| 0-20 | Hardware: 32 GB RAM, 1 TB SSD, 165 Hz, GPU tier, OLED, warranty, Hungarian keyboard |
+When `sweet_spot.enabled: true` is configured in `config.yaml`, listings are scored
+on a direct 0–100 scale against the buyer's exact target configuration (100/100 means
+every single target requirement is met):
 
-Anything at or above `min_score` is delivered. The score is a prioritisation
-heuristic, not an appraisal.
+| Points | Criterion |
+| --- | --- |
+| 0–25 | GPU (6–8+ GB VRAM, consumer RTX or workstation RTX A / Ada / PRO / Quadro; low-TGP chassis penalized) |
+| 0–20 | RAM (32+ GB DDR5) |
+| 0–15 | CPU (8+ cores / 16+ threads) |
+| 0–18 | Display (16" OLED ideal; 15"/17" supported) |
+| 0–10 | Hungarian keyboard (factory HU > sticker > unknown) |
+| 0–12 | Price (within budget, default ≤ 500k HUF) |
+
+When `sweet_spot` is disabled, the classic heuristic (40 base + 45 price + 20 specs)
+is used. Anything at or above `min_score` is delivered.
 
 ## Comparison with your own machine
 

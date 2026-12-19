@@ -63,6 +63,10 @@ def _cpu_field(hit: Hit) -> str:
     url = cpu_manufacturer_url(cpu)
     name = _label(cpu)
     value = f"[{name}]({url})" if url else name
+    if hit.listing.specs.cpu_cores and hit.listing.specs.cpu_threads:
+        value += f"\n{hit.listing.specs.cpu_cores} mag / {hit.listing.specs.cpu_threads} szál"
+    elif hit.listing.specs.cpu_cores:
+        value += f"\n{hit.listing.specs.cpu_cores} mag"
     if hit.cpu_bench:
         score = _markdown_number(hit.cpu_bench.score)
         value += f"\nCPU Mark: **[{score}]({hit.cpu_bench.url})**"
@@ -102,6 +106,8 @@ def _gpu_field(hit: Hit) -> str:
     meta: list[str] = []
     if specs.gpu_vram_gb:
         meta.append(f"{specs.gpu_vram_gb} GB")
+    elif specs.estimated_vram_gb:
+        meta.append(f"~{specs.estimated_vram_gb} GB")
     if specs.gpu_tgp_w:
         meta.append(f"{specs.gpu_tgp_w}W")
     suffix = f" ({' · '.join(meta)})" if meta else ""

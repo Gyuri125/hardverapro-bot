@@ -18,7 +18,13 @@ from .fetch import FetchError, Fetcher
 from .models import Hit, Listing
 from .notify import format_huf, send, send_summary, send_test
 from .parse import enrich, page_url, parse_detail_page, parse_list_page
-from .rules import best_hit, compute_market_medians, market_key, passes_filters
+from .rules import (
+    best_hit,
+    compute_market_medians,
+    market_key,
+    passes_filters,
+    sweet_spot_keyboard_points,
+)
 from .specs import extract, norm, strip_boilerplate
 from .state import MarketPriceHistory, SeenState
 from .vision import VisionCache, build_client, image_key
@@ -139,12 +145,13 @@ def prepare(
     interesting = [
         c
         for c in candidates
-        if best_hit(c, config.profiles, config.market, {}) is not None or not c.specs.gpus
+        if best_hit(c, config.profiles, config.market, {}, config.sweet_spot) is not None
+        or not c.specs.gpus
     ]
     # A legígéretesebbeket dolgozzuk fel először: előbb a profilra illeszkedők,
     # aztán amelyeknél a címből nem derült ki a GPU, végül a többi.
     def scan_priority(candidate: Listing) -> tuple[int, int]:
-        if best_hit(candidate, config.profiles, config.market, {}) is not None:
+        if best_hit(candidate, config.profiles, config.market, {}, config.sweet_spot) is not None:
             return (0, candidate.price or 0)
         if not candidate.specs.gpus:
             return (1, candidate.price or 0)
@@ -239,7 +246,7 @@ def evaluate_partitioned(
     hits: list[Hit] = []
     below: list[Hit] = []
     for listing in listings:
-        hit = best_hit(listing, config.profiles, config.market, medians)
+        hit = best_hit(listing, config.profiles, config.market, medians, config.sweet_spot)
         if not hit:
             continue
         if hit.score >= config.settings.min_score:
@@ -302,6 +309,7 @@ def refine_keyboards(config: Config, hits: list[Hit]) -> tuple[list[Hit], list[H
                 specs.notes = (specs.notes + [photo_note])[:5]
 
         if result.layout == "hu" and result.confidence >= config.vision.min_confidence:
+            old_kb_pts = sweet_spot_keyboard_points(specs)
             specs.keyboard = "hu"
             specs.keyboard_source = "photo"
             if result.sticker:
@@ -310,7 +318,21 @@ def refine_keyboards(config: Config, hits: list[Hit]) -> tuple[list[Hit], list[H
             else:
                 specs.keyboard_note = "fotó alapján"
                 hit.reasons.append("magyar billentyűzet (fotó alapján)")
-            hit.score = min(100, hit.score + 3)
+            if config.sweet_spot.enabled:
+                delta = sweet_spot_keyboard_points(specs) - old_kb_pts
+                hit.score = max(0, min(100, hit.score + delta))
+                hit.reasons = [
+                    r for r in hit.reasons
+                    if r != "hiányzik: HU bill. (kérdéses)"
+                ]
+                hit.reasons = [
+                    r.replace(", HU bill. (kérdéses)", "").replace("HU bill. (kérdéses), ", "")
+                    for r in hit.reasons
+                ]
+                if hit.score == 100 and "100/100 SWEET SPOT" not in hit.reasons:
+                    hit.reasons.insert(0, "100/100 SWEET SPOT")
+            else:
+                hit.score = min(100, hit.score + 3)
             log.info("Fotó alapján magyar billentyűzet: %s", hit.listing.title[:60])
             kept.append(hit)
         elif (

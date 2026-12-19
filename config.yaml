@@ -4,8 +4,10 @@
 #  Minden kulcsszó ékezet- és kis/nagybetű-függetlenül illeszkedik
 #  ("hibas" = "hibás" = "HIBÁS").
 #
-#  Beállítva: max 450 eFt, RTX 4070 / 5060 / 5070 a sweet spot,
-#  OLED előny, MAGYAR billentyűzet, bármilyen márka, személyes átvétel.
+#  Beállítva: 100/100 sweet spot = 6–8 GB VRAM GPU + 32 GB DDR5 +
+#  8 mag / 16 szál CPU + 16" OLED + magyar billentyűzet, 450–500 eFt.
+#  15" / 16" / 17" gamer ÉS business/workstation (Quadro / RTX A / Ada)
+#  gépek egyaránt bejönnek; minden közelítő találat pontozva van.
 # ============================================================
 
 settings:
@@ -54,8 +56,8 @@ watches:
     filters:
       # 250 eFt alatt gyakorlatilag csak régi, DDR4-es gépek vannak.
       min_price: 250000
-      # A profilok úgyis 450 eFt-nál vágnak, ez csak biztonsági sáv.
-      max_price: 500000
+      # A profilok 500 eFt-nál (stretch: 520 eFt) vágnak, ez biztonsági sáv.
+      max_price: 530000
 
       # Ha ezek bármelyike szerepel a címben/leírásban -> kihagyjuk.
       # FIGYELEM: a "csere" és a "keresem" szándékosan NINCS itt, mert
@@ -115,95 +117,107 @@ watches:
 #    - az ár a [min_price, max_price] sávban van
 #    - a `specs` megkötések teljesülnek (amit fel tudunk ismerni)
 #
-#  Pontszám (0-100):
-#    40  profil illeszkedés
-#    45  ár-előny a `deal_price`-hoz képest (vagy a piaci mediánhoz)
-#    20  felszereltség: RAM, SSD, GPU, Hz, OLED, gari, magyar bill.
+#  Pontszám (0-100): lásd alul a `sweet_spot` blokkot!
+#    25  GPU (6–8+ GB VRAM, teljes TGP)
+#    20  RAM (32+ GB DDR5)
+#    15  CPU (8+ mag / 16+ szál)
+#    18  Kijelző (16" OLED az ideális, 15"/17" is jöhet)
+#    10  Magyar billentyűzet
+#    12  Ár (<= 500 eFt)
 # ------------------------------------------------------------
 profiles:
-  # 1) RTX 5060 / 5070 – a legjobb ár/érték a 450 eFt-os keretben
-  - name: "RTX 5060 / 5070 – 450 alatt"
+  # 1) RTX 5060 / 5070 – a legjobb ár/érték 500 eFt-ig
+  - name: "RTX 5060 / 5070 – 500 alatt"
     any_keywords: []
     all_keywords: []
     none_keywords: ["alkatrész", "hibás", "törött", "nem működik"]
     min_price: 150000
-    max_price: 450000
-    stretch_max_price: 470000
-    deal_price: 420000
+    max_price: 500000
+    stretch_max_price: 520000
+    deal_price: 460000
     specs:
       gpu_any: ["5060", "5070"]
       min_ram_gb: 16
       min_storage_gb: 512
 
   # 2) RTX 4070 / 4080 – előző generációs csúcs, ma is erős
-  - name: "RTX 4070 / 4080 – 450 alatt"
+  - name: "RTX 4070 / 4080 – 500 alatt"
     any_keywords: []
     all_keywords: []
     none_keywords: ["alkatrész", "hibás", "törött", "nem működik"]
     min_price: 150000
-    max_price: 450000
-    stretch_max_price: 470000
-    deal_price: 400000
+    max_price: 500000
+    stretch_max_price: 520000
+    deal_price: 460000
     specs:
       gpu_any: ["4070", "4080"]
       min_ram_gb: 16
       min_storage_gb: 512
 
-  # 3) RTX 5050 / 4060 – belépő gamer kategória
-  - name: "RTX 5050 / 4060 – 400 alatt"
+  # 3) Workstation / Quadro / RTX A / Ada – üzleti erőművek (Precision, ThinkPad P, ZBook)
+  - name: "Workstation / Quadro – 500 alatt"
+    any_keywords: []
+    all_keywords: []
+    none_keywords: ["alkatrész", "hibás", "törött", "nem működik"]
+    min_price: 180000
+    max_price: 500000
+    stretch_max_price: 520000
+    deal_price: 450000
+    specs:
+      gpu_any:
+        - "a2000"
+        - "a3000"
+        - "a4000"
+        - "a5000"
+        - "1000 ada"
+        - "2000 ada"
+        - "3000 ada"
+        - "3500 ada"
+        - "4000 ada"
+        - "5000 ada"
+        - "pro 1000"
+        - "pro 2000"
+        - "pro 3000"
+        - "pro 4000"
+        - "pro 5000"
+        - "quadro rtx"
+        - "quadro t"
+        - "rtx 2000"
+        - "rtx 3000"
+        - "rtx 4000"
+        - "rtx 5000"
+      min_ram_gb: 16
+      min_storage_gb: 512
+
+  # 4) RTX 5050 / 4060 – 8 GB VRAM gamer középkategória
+  - name: "RTX 5050 / 4060 – 450 alatt"
     any_keywords: []
     all_keywords: []
     none_keywords: ["alkatrész", "hibás", "törött", "nem működik"]
     min_price: 120000
-    max_price: 400000
-    deal_price: 340000
+    max_price: 450000
+    stretch_max_price: 480000
+    deal_price: 360000
     specs:
       gpu_any: ["5050", "4060"]
       min_ram_gb: 16
       min_storage_gb: 512
 
-  # 4) RTX 3060 / 3070 – jó árú előző generáció
-  - name: "RTX 3060 / 3070 – 330 alatt"
+  # 5) RTX 3060 / 3070 – jó árú előző generáció
+  - name: "RTX 3060 / 3070 – 350 alatt"
     any_keywords: []
     all_keywords: []
     none_keywords: ["alkatrész", "hibás", "törött", "nem működik"]
     min_price: 100000
-    max_price: 330000
-    deal_price: 280000
+    max_price: 350000
+    deal_price: 290000
     specs:
       gpu_any: ["3060", "3070"]
       min_ram_gb: 16
       min_storage_gb: 512
 
-  # 5) RTX 4050 / 3050 – belépő gamer, jó ár alatt
-  - name: "RTX 4050 / 3050 – 300 alatt"
-    any_keywords: []
-    all_keywords: []
-    none_keywords: ["alkatrész", "hibás", "törött", "nem működik"]
-    min_price: 100000
-    max_price: 300000
-    deal_price: 250000
-    specs:
-      gpu_any: ["4050", "3050"]
-      min_ram_gb: 16
-      min_storage_gb: 512
-
-  # 6) OLED – bármilyen gép, akár nem gamer
-  - name: "OLED bármilyen gép – 450 alatt"
-    any_keywords: []
-    all_keywords: ["oled"]
-    none_keywords: ["alkatrész", "hibás", "törött", "nem működik"]
-    min_price: 120000
-    max_price: 450000
-    stretch_max_price: 470000
-    deal_price: 340000
-    specs:
-      min_ram_gb: 16
-
-  # 7) Érték-alapú: nagy RAM + nagy SSD olcsón (üzleti / nem gamer is)
-  #    A `strict: true` miatt csak akkor küldi, ha a 32 GB RAM és az
-  #    1 TB SSD tényleg felismerhető a hirdetésből.
-  - name: "Üzleti érték – 32 GB RAM + 1 TB SSD, 320 alatt"
+  # 6) RTX 4050 / 3050 – belépő gamer, jó ár alatt
+  - name: "RTX 4050 / 3050 – 320 alatt"
     any_keywords: []
     all_keywords: []
     none_keywords: ["alkatrész", "hibás", "törött", "nem működik"]
@@ -211,9 +225,53 @@ profiles:
     max_price: 320000
     deal_price: 260000
     specs:
+      gpu_any: ["4050", "3050"]
+      min_ram_gb: 16
+      min_storage_gb: 512
+
+  # 7) OLED – bármilyen gép, akár nem gamer
+  - name: "OLED bármilyen gép – 500 alatt"
+    any_keywords: []
+    all_keywords: ["oled"]
+    none_keywords: ["alkatrész", "hibás", "törött", "nem működik"]
+    min_price: 120000
+    max_price: 500000
+    stretch_max_price: 520000
+    deal_price: 420000
+    specs:
+      min_ram_gb: 16
+
+  # 8) Érték-alapú: nagy RAM + nagy SSD olcsón (üzleti / nem gamer is)
+  #    A `strict: true` miatt csak akkor küldi, ha a 32 GB RAM és az
+  #    1 TB SSD tényleg felismerhető a hirdetésből.
+  - name: "Üzleti érték – 32 GB RAM + 1 TB SSD, 400 alatt"
+    any_keywords: []
+    all_keywords: []
+    none_keywords: ["alkatrész", "hibás", "törött", "nem működik"]
+    min_price: 100000
+    max_price: 400000
+    deal_price: 320000
+    specs:
       min_ram_gb: 32
       min_storage_gb: 1024
       strict: true
+
+# ------------------------------------------------------------
+#  100/100 SWEET SPOT (a te ideális géped)
+#  A pontozás 0–100 skálán pontosan ehhez méri minden találat
+#  közelségét: 100/100 csak akkor jár, ha MINDEN teljesül!
+# ------------------------------------------------------------
+sweet_spot:
+  enabled: true
+  max_price: 500000
+  min_ram_gb: 32
+  min_memory_gen: 5
+  min_cpu_cores: 8
+  min_cpu_threads: 16
+  target_screen_inch: 16
+  prefer_oled: true
+  min_vram_gb: 6
+  prefer_hungarian_keyboard: true
 
 # ------------------------------------------------------------
 #  Piaci medián összehasonlítás

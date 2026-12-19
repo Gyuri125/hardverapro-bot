@@ -72,7 +72,35 @@ def cpu_queries(cpu: str) -> list[str]:
 
 def gpu_queries(gpu: str) -> list[str]:
     """'rtx 4060' -> ['GeForce RTX 4060 Laptop GPU', 'GeForce RTX 4060']."""
-    up = gpu.upper()
+    up = gpu.upper().strip()
+    # Workstation GPU-k először (különben az RTX ág elnyeli az RTX A / Ada / PRO neveket)
+    if up.startswith("RTX PRO "):
+        return [f"{up} Laptop GPU", f"NVIDIA {up} Laptop GPU", up]
+    if up.startswith("RTX A"):
+        return [f"{up} Laptop GPU", f"NVIDIA {up} Laptop GPU", up]
+    if up.startswith("RTX ") and up.endswith(" ADA"):
+        title = up[:-4] + " Ada"
+        return [
+            f"{title} Generation Laptop GPU",
+            f"NVIDIA {title} Generation Laptop GPU",
+            f"{title} Laptop GPU",
+        ]
+    if up.startswith("QUADRO RTX "):
+        title = "Quadro " + up[len("QUADRO ") :]
+        return [f"{title} Laptop GPU", f"NVIDIA {title} Laptop GPU", title]
+    if up.startswith("QUADRO "):
+        short = up[len("QUADRO ") :]
+        title = f"Quadro {short}"
+        return [title, f"NVIDIA {short} Laptop GPU", f"{short} Laptop GPU"]
+    if up.startswith("NVIDIA T"):
+        short = up[len("NVIDIA ") :]
+        return [f"{short} Laptop GPU", f"{up} Laptop GPU", f"Quadro {short}"]
+    if up in {"RTX 1000", "RTX 2000", "RTX 3000", "RTX 4000", "RTX 5000"}:
+        return [
+            f"{up} Ada Generation Laptop GPU",
+            f"Quadro {up} Laptop GPU",
+            f"NVIDIA {up} Laptop GPU",
+        ]
     if up.startswith(("RTX", "GTX")):
         return [f"GeForce {up} Laptop GPU", f"GeForce {up}"]
     if up.startswith("RX"):
@@ -86,8 +114,6 @@ def gpu_queries(gpu: str) -> list[str]:
         return ["Intel UHD Graphics"]
     if up.startswith("RADEON"):
         return [f"Radeon {up[7:]}" if up.startswith("RADEON ") else up]
-    if up.startswith("QUADRO") or up.startswith("RTX A"):
-        return [f"NVIDIA {up} Laptop GPU", up]
     return [up]
 
 

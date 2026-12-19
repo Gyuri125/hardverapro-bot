@@ -21,6 +21,8 @@ class Specs:
     gpu_tgp_w: int | None = None
     low_tgp_model: bool = False
     cpu: str | None = None
+    cpu_cores: int | None = None
+    cpu_threads: int | None = None
     ram_gb: int | None = None
     storage_gb: int | None = None
     refresh_hz: int | None = None
@@ -97,6 +99,15 @@ class Specs:
         return " · ".join(parts)
 
     @property
+    def estimated_vram_gb(self) -> int | None:
+        """Explicit VRAM vagy ismert laptop GPU VRAM."""
+        if self.gpu_vram_gb is not None:
+            return self.gpu_vram_gb
+        if not self.gpus:
+            return None
+        return _gpu_vram(self.gpus[0])
+
+    @property
     def gpu_tier(self) -> int:
         """0-5 közötti kategória a GPU modellszámából (durva közelítés)."""
         return max((_gpu_tier(gpu) for gpu in self.gpus), default=0)
@@ -111,17 +122,125 @@ _GENERATION_TABLE: dict[int, dict[int, int]] = {
     10: {80: 1, 70: 1},
 }
 
+_WORKSTATION_TIERS: dict[str, int] = {
+    "rtx a5000": 5,
+    "rtx a4500": 4,
+    "rtx a4000": 4,
+    "rtx a3000": 3,
+    "rtx a2000": 2,
+    "rtx a1000": 1,
+    "rtx a500": 1,
+    "rtx 5000 ada": 5,
+    "rtx 4000 ada": 5,
+    "rtx 3500 ada": 4,
+    "rtx 3000 ada": 4,
+    "rtx 2000 ada": 3,
+    "rtx 1000 ada": 2,
+    "rtx 500 ada": 1,
+    "rtx pro 5000": 5,
+    "rtx pro 4000": 5,
+    "rtx pro 3000": 4,
+    "rtx pro 2000": 3,
+    "rtx pro 1000": 2,
+    "rtx pro 500": 1,
+    "quadro rtx 5000": 4,
+    "quadro rtx 4000": 3,
+    "quadro rtx 3000": 2,
+    "quadro p5200": 2,
+    "quadro p4200": 2,
+    "quadro p3200": 1,
+    "quadro t2000": 1,
+    "quadro t1200": 1,
+    "quadro t1000": 1,
+    "quadro t600": 1,
+    "quadro t550": 1,
+    "nvidia t2000": 1,
+    "nvidia t1200": 1,
+    "nvidia t1000": 1,
+    "nvidia t600": 1,
+    "nvidia t550": 1,
+    "rtx 5000": 4,
+    "rtx 4000": 3,
+    "rtx 3000": 2,
+    "rtx 2000": 2,
+    "rtx 1000": 1,
+}
+
+_KNOWN_VRAM_GB: dict[str, int] = {
+    "rtx 5090": 24,
+    "rtx 5080": 16,
+    "rtx 5070": 8,
+    "rtx 5060": 8,
+    "rtx 5050": 8,
+    "rtx 4090": 16,
+    "rtx 4080": 12,
+    "rtx 4070": 8,
+    "rtx 4060": 8,
+    "rtx 4050": 6,
+    "rtx 3080": 8,
+    "rtx 3070": 8,
+    "rtx 3060": 6,
+    "rtx 3050": 4,
+    "rtx a5000": 16,
+    "rtx a4500": 16,
+    "rtx a4000": 8,
+    "rtx a3000": 6,
+    "rtx a2000": 4,
+    "rtx a1000": 4,
+    "rtx 5000 ada": 16,
+    "rtx 4000 ada": 12,
+    "rtx 3500 ada": 12,
+    "rtx 3000 ada": 8,
+    "rtx 2000 ada": 8,
+    "rtx 1000 ada": 6,
+    "rtx 500 ada": 4,
+    "rtx pro 5000": 24,
+    "rtx pro 4000": 16,
+    "rtx pro 3000": 12,
+    "rtx pro 2000": 8,
+    "rtx pro 1000": 8,
+    "rtx pro 500": 6,
+    "quadro rtx 5000": 16,
+    "quadro rtx 4000": 8,
+    "quadro rtx 3000": 6,
+    "quadro p5200": 16,
+    "quadro p4200": 8,
+    "quadro p3200": 6,
+    "quadro t2000": 4,
+    "quadro t1200": 4,
+    "quadro t1000": 4,
+    "quadro t600": 4,
+    "quadro t550": 4,
+    "nvidia t2000": 4,
+    "nvidia t1200": 4,
+    "nvidia t1000": 4,
+    "nvidia t600": 4,
+    "nvidia t550": 4,
+    "rtx 5000": 16,
+    "rtx 4000": 8,
+    "rtx 3000": 6,
+    "rtx 2000": 8,
+    "rtx 1000": 6,
+}
+
+
+def _gpu_vram(gpu: str) -> int | None:
+    return _KNOWN_VRAM_GB.get(gpu.strip().lower())
+
 
 def _gpu_tier(gpu: str) -> int:
-    """'rtx 4060' -> 3, 'rtx 5090' -> 5, 'rx 7800' -> 4, ismeretlen -> 0."""
-    if gpu.startswith("iris"):
+    """'rtx 4060' -> 3, 'rtx 5090' -> 5, 'rtx 2000 ada' -> 3, ismeretlen -> 0."""
+    low = gpu.strip().lower()
+    if low in _WORKSTATION_TIERS:
+        return _WORKSTATION_TIERS[low]
+    if low.startswith("iris"):
         return 1
-    if gpu.startswith("uhd"):
+    if low.startswith("uhd"):
         return 0
 
-    model = gpu.split()[-1]
+    model = low.split()[-1]
 
-    if gpu.startswith("radeon"):
+    if low.startswith("radeon"):
         # Integrált Radeon (890M, 880M, 780M, 760M)
         return {"890m": 3, "880m": 2, "780m": 2, "760m": 1, "740m": 1, "680m": 1}.get(model, 0)
 
@@ -130,7 +249,7 @@ def _gpu_tier(gpu: str) -> int:
         return 0
     number = int(digits)
 
-    if gpu.startswith("rx"):
+    if low.startswith("rx"):
         if number >= 7900:
             return 5
         if number >= 7800:
@@ -140,7 +259,7 @@ def _gpu_tier(gpu: str) -> int:
         if number >= 6600:
             return 2
         return 1
-    if gpu.startswith("arc"):
+    if low.startswith("arc"):
         return 2
 
     generation, klass = divmod(number, 100)

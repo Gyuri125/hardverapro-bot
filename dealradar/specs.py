@@ -12,10 +12,22 @@ from dataclasses import dataclass
 
 from .models import Specs
 
+RTX_PRO_RE = re.compile(r"\b(?:nvidia\s+)?rtx\s+pro\s+([1-5]000|500)\b", re.I)
+RTX_ADA_RE = re.compile(
+    r"\b(?:nvidia\s+)?rtx\s+([1-5][05]00|500)\s*ada(?:\s+generation)?\b", re.I
+)
+QUADRO_RE = re.compile(
+    r"\bquadro\s+(?:(rtx)\s+([345]000)|([tp]\d{3,4}))\b", re.I
+)
+NVIDIA_T_RE = re.compile(r"\bnvidia\s+(t(?:550|600|1000|1200|2000))\b", re.I)
 GPU_RE = re.compile(
     r"\b(?:nvidia\s+)?(?:geforce\s+)?(rtx|gtx|rx|arc)\s*(?:studio\s*)?-?\s*([a-z]?\d{3,4})\b",
     re.I,
 )
+CPU_CORES_SLASH_RE = re.compile(r"\b\d{1,2}\s*/\s*(\d{1,2})\s*mag\b", re.I)
+CPU_CORES_RE = re.compile(r"\b(\d{1,2})\s*(?:-?\s*mag(?:os)?|c)\b", re.I)
+CPU_THREADS_RE = re.compile(r"\b(\d{1,2})\s*(?:sz[áa]l(?:as)?|threads?|t)\b", re.I)
+CPU_CT_PAIR_RE = re.compile(r"\b(\d{1,2})\s*c\s*/\s*(\d{1,2})\s*t\b", re.I)
 CPU_ULTRA_RE = re.compile(r"\bcore\s*ultra\s*([579])[\s-]*(\d{3}[a-z]{0,2})\b", re.I)
 # "Intel 7 240H" / "Ultra 7 240H" (a "Core" szó elhagyva)
 CPU_ULTRA_SHORT_RE = re.compile(
@@ -69,7 +81,7 @@ DEFECT_RE = re.compile(
 )
 GPU_VRAM_GDDR_RE = re.compile(r"\b(\d{1,2})\s*GB\s*GDDR\d\w*\b", re.I)
 GPU_VRAM_CTX_RE = re.compile(
-    r"\b(?:rtx|gtx|rx)\s*(?:studio\s*)?-?\s*[a-z]?\d{3,4}\s*(?:ti|super)?\s*"
+    r"\b(?:rtx|gtx|rx)\s*(?:studio\s*|pro\s*)?-?\s*[a-z]?\d{3,4}\s*(?:ti|super|ada)?\s*"
     r"(?:[\(\-\s/]+)(\d{1,2})\s*(?:g(?:b)?\b|(?=\s|/|$))",
     re.I,
 )
@@ -126,8 +138,18 @@ _FAMILIES = (
     r"zenbook|vivobook|swift|aspire|ideapad|thinkbook|thinkpad|yoga|pavilion|victus|"
     r"macbook air|macbook pro|legion|loq|katana|cyborg|modern|prestige|stealth|raider|"
     r"zephyrus|strix|tuf|nitro|omen|envy|spectre|surface laptop|gram|expertbook|"
-    r"probook|elitebook|precision|latitude|vostro|inspiron|xps|alienware|predator|"
-    r"helios|bravo|pulse|crosshair|vector|titan|thin|aorus|aero|blade|gigabyte|rog"
+    r"probook|elitebook|zbook|firefly|fury|precision|latitude|vostro|inspiron|xps|"
+    r"alienware|predator|helios|bravo|pulse|crosshair|vector|titan|thin|aorus|aero|"
+    r"blade|gigabyte|rog|workstation"
+)
+# Üzleti / workstation modellkódokból méret (csak a címben!)
+DELL_PRECISION_SIZE_RE = re.compile(r"\bprecision\s+(?:m)?([357])([4567])\d{2}\b", re.I)
+DELL_LATITUDE_SIZE_RE = re.compile(r"\blatitude\s+([3579])([3456])\d{2}\b", re.I)
+THINKPAD_SIZE_RE = re.compile(r"\b(?:thinkpad\s+)?(p1[34567]|t1[456]|l1[3456]|e1[456]|x13)[svge]?\b", re.I)
+THINKPAD_P1_RE = re.compile(r"\bthinkpad\s+p1\b(?!\d)", re.I)
+HP_BIZ_SIZE_RE = re.compile(r"\b(?:elitebook|probook)\s+(?:x360\s+)?(?:4|6|8|10)([3456])[05]\b", re.I)
+ZBOOK_SIZE_RE = re.compile(
+    r"\bzbook\s+(?:firefly|fury|studio|power)(?:\s+g\d{1,2})?\s+(1[4567])\b", re.I
 )
 FAMILY_SIZE_RE = re.compile(
     rf"\b(?:{_FAMILIES})\b(?:\s+(?:[a-z]{{1,8}}|\d{{1,2}})){{0,2}}\s+(1[2-7])(?:hx|hs|h|x)?\b",
@@ -200,8 +222,11 @@ def strip_boilerplate(text: str) -> str:
 
 def _has_oled(text: str) -> bool:
     for match in OLED_RE.finditer(text):
-        before = norm(text[max(0, match.start() - 14) : match.start()])
-        if re.search(r"\b(nem|nincs|mentes)\b\s*$", before):
+        before = norm(text[max(0, match.start() - 18) : match.start()])
+        after = norm(text[match.end() : match.end() + 18])
+        if re.search(r"\b(nem|nincs|mentes|kulso)\b\s*$", before):
+            continue
+        if re.match(r"^\s*(?:monitor|tv|teve|televizio)\w*", after):
             continue
         return True
     return False
@@ -210,16 +235,21 @@ def _has_oled(text: str) -> bool:
 _VRAM_VALUES = {4, 6, 8, 12, 16, 24}
 
 
+_VRAM_CTX_VALUES = {4, 6, 8, 12}
+
+
 def _find_gpu_vram(text: str) -> int | None:
     match = GPU_VRAM_GDDR_RE.search(text)
     if match:
         value = int(match.group(1))
         if value in _VRAM_VALUES:
             return value
-    match = GPU_VRAM_CTX_RE.search(text)
-    if match:
+    for match in GPU_VRAM_CTX_RE.finditer(text):
         value = int(match.group(1))
-        if value in _VRAM_VALUES:
+        after = norm(text[match.end() : match.end() + 12])
+        if re.match(r"^\s*(?:lp)?ddr|^\s*ram\b", after):
+            continue
+        if value in _VRAM_CTX_VALUES or re.match(r"^\s*(?:vram|gddr)", after):
             return value
     return None
 
@@ -248,9 +278,41 @@ def _is_low_tgp_model(text: str, gpus: list[str], tgp_w: int | None) -> bool:
 
 
 def _find_gpus(text: str, limit: int = 3) -> list[str]:
+    matches: list[tuple[int, int, str]] = []
+    used: list[tuple[int, int]] = []
+
+    def _overlaps(start: int, end: int) -> bool:
+        return any(not (end <= s or start >= e) for s, e in used)
+
+    # 1) Workstation GPU-k először (hogy a "RTX 2000 Ada" / "RTX PRO 2000" ne törjön el)
+    for m in RTX_PRO_RE.finditer(text):
+        matches.append((m.start(), m.end(), f"rtx pro {m.group(1)}"))
+        used.append((m.start(), m.end()))
+    for m in RTX_ADA_RE.finditer(text):
+        matches.append((m.start(), m.end(), f"rtx {m.group(1)} ada"))
+        used.append((m.start(), m.end()))
+    for m in QUADRO_RE.finditer(text):
+        if m.group(1):
+            label = f"quadro rtx {m.group(2)}"
+        else:
+            label = f"quadro {m.group(3).lower()}"
+        matches.append((m.start(), m.end(), label))
+        used.append((m.start(), m.end()))
+    for m in NVIDIA_T_RE.finditer(text):
+        if not _overlaps(m.start(), m.end()):
+            matches.append((m.start(), m.end(), f"nvidia {m.group(1).lower()}"))
+            used.append((m.start(), m.end()))
+
+    # 2) Általános RTX / GTX / RX / Arc / RTX A-széria
+    for m in GPU_RE.finditer(text):
+        if _overlaps(m.start(), m.end()):
+            continue
+        gpu = f"{m.group(1).lower()} {m.group(2).lower()}"
+        matches.append((m.start(), m.end(), gpu))
+
+    matches.sort(key=lambda item: item[0])
     found: list[str] = []
-    for brand, number in GPU_RE.findall(text):
-        gpu = f"{brand.lower()} {number.lower()}"
+    for _, _, gpu in matches:
         if gpu not in found:
             found.append(gpu)
     found = found[:limit]
@@ -395,6 +457,37 @@ def _find_storage(text: str, title: str) -> int | None:
     return None
 
 
+def _find_cores_threads(text: str) -> tuple[int | None, int | None]:
+    cores: int | None = None
+    threads: int | None = None
+
+    pair = CPU_CT_PAIR_RE.search(text)
+    if pair:
+        c, t = int(pair.group(1)), int(pair.group(2))
+        if 2 <= c <= 32 and c <= t <= 64:
+            return c, t
+
+    slash = CPU_CORES_SLASH_RE.search(text)
+    if slash:
+        c = int(slash.group(1))
+        if 2 <= c <= 32:
+            cores = c
+    if cores is None:
+        m = CPU_CORES_RE.search(text)
+        if m:
+            c = int(m.group(1))
+            if 2 <= c <= 32:
+                cores = c
+
+    mt = CPU_THREADS_RE.search(text)
+    if mt:
+        t = int(mt.group(1))
+        if 4 <= t <= 64:
+            threads = t
+
+    return cores, threads
+
+
 def _find_screen(text: str, allow_model_heuristics: bool = True) -> float | None:
     # 1) kifejezett hüvelyk: 15,6", 14 col, 16 colos, 16 hüvelykes, 14"-os
     for match in SCREEN_RE.finditer(text):
@@ -440,6 +533,32 @@ def _find_screen(text: str, allow_model_heuristics: bool = True) -> float | None
     match = BRAND_SIZE_RE.search(text)
     if match:
         return float(match.group(1).replace(",", "."))
+
+    # 4b) üzleti / workstation modellkódok: Dell Precision/Latitude, ThinkPad, HP EliteBook/ProBook/ZBook
+    match = ZBOOK_SIZE_RE.search(text)
+    if match:
+        return float(match.group(1))
+
+    match = DELL_PRECISION_SIZE_RE.search(text)
+    if match:
+        return {"4": 14.0, "5": 15.6, "6": 16.0, "7": 17.3}[match.group(2)]
+
+    match = DELL_LATITUDE_SIZE_RE.search(text)
+    if match:
+        return {"3": 13.3, "4": 14.0, "5": 15.6, "6": 16.0}[match.group(2)]
+
+    match = THINKPAD_SIZE_RE.search(text)
+    if match:
+        return {"13": 13.3, "14": 14.0, "15": 15.6, "16": 16.0, "17": 17.3}[
+            match.group(1)[1:]
+        ]
+
+    if THINKPAD_P1_RE.search(text):
+        return 16.0
+
+    match = HP_BIZ_SIZE_RE.search(text)
+    if match:
+        return {"3": 13.3, "4": 14.0, "5": 15.6, "6": 16.0}[match.group(1)]
 
     # 5) családnév + méret: "Zenbook 14", "IdeaPad 5 15", "Katana 15HX"
     match = FAMILY_SIZE_RE.search(text)
@@ -617,6 +736,7 @@ def extract(text: str, title: str | None = None) -> Specs:
     gpu_vram = _find_gpu_vram(title) or _find_gpu_vram(clean_text)
     gpu_tgp = _find_gpu_tgp(title) or _find_gpu_tgp(clean_text)
     low_tgp = _is_low_tgp_model(clean_text, gpus, gpu_tgp)
+    cores, threads = _find_cores_threads(clean_text)
     screen = _find_screen(title) or _find_screen(clean_text, allow_model_heuristics=False)
     storage = _find_storage(title, title) or _find_storage(clean_text, title)
     ram = _find_ram(title, title) or _find_ram(clean_text, title)
@@ -636,6 +756,8 @@ def extract(text: str, title: str | None = None) -> Specs:
         gpu_tgp_w=gpu_tgp,
         low_tgp_model=low_tgp,
         cpu=cpu,
+        cpu_cores=cores,
+        cpu_threads=threads,
         cpu_year=_cpu_year(cpu),
         memory_gen=_memory_gen(clean_text),
         nits=nits,
