@@ -55,6 +55,13 @@
    "evidence": "Gyári magyar QWERTZ kiosztás külön 0, í, ő, ű, ö, ü és ó billentyűkkel.",
    "layout": "hu"
   },
+  "c31948495ab379cfedf8": {
+   "at": "2026-12-19T18:32:42+00:00",
+   "condition_note": "Eredeti doboz látható",
+   "confidence": 0.95,
+   "evidence": "German QWERTZ layout with STRG key and German umlauts (Ü, Ö, Ä).",
+   "layout": "foreign"
+  },
   "cd910c8d1bafdd078a21": {
    "at": "2026-11-26T23:04:21+00:00",
    "confidence": 0.95,
@@ -95,6 +102,6 @@
    "layout": "foreign"
   }
  },
- "updated_at": "2026-12-19T10:10:21+00:00",
+ "updated_at": "2026-12-19T18:32:42+00:00",
  "version": 1
 }

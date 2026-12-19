@@ -66,6 +66,12 @@
    "name": "AMD Ryzen 7 8845HS",
    "score": 28226
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+9+7945HX": {
+   "at": "2026-12-19T18:32:43+00:00",
+   "kind": "cpu",
+   "name": "AMD Ryzen 9 7945HX3D",
+   "score": 57442
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+AI+5+340": {
    "at": "2026-12-14T08:40:37+00:00",
    "kind": "cpu",
@@ -83,6 +89,12 @@
    "kind": "cpu",
    "name": "Intel Core 7 240H",
    "score": 23897
+  },
+  "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+Ultra+9+288V": {
+   "at": "2026-12-19T18:32:48+00:00",
+   "kind": "cpu",
+   "name": "Intel Core Ultra 9 288V",
+   "score": 19765
   },
   "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i5-1135G7": {
    "at": "2026-12-09T18:28:31+00:00",
@@ -120,6 +132,12 @@
    "name": "Intel Core i7-12700H",
    "score": 24885
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i7-12800H": {
+   "at": "2026-12-19T18:32:44+00:00",
+   "kind": "cpu",
+   "name": "Intel Core i7-12800HX",
+   "score": 30926
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i7-13620H": {
    "at": "2026-12-17T11:01:58+00:00",
    "kind": "cpu",
@@ -143,6 +161,12 @@
    "kind": "cpu",
    "name": "Intel Core i9-13900HX",
    "score": 41340
+  },
+  "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i9-14900HX": {
+   "at": "2026-12-19T18:32:47+00:00",
+   "kind": "cpu",
+   "name": "Intel Core i9-14900HX",
+   "score": 43464
   },
   "https://www.videocardbenchmark.net/gpu.php?gpu=GeForce+RTX+3060+Laptop+GPU": {
    "at": "2026-12-16T15:39:50+00:00",
@@ -179,8 +203,14 @@
    "kind": "gpu",
    "name": "GeForce RTX 5060 Laptop GPU",
    "score": 16791
+  },
+  "https://www.videocardbenchmark.net/gpu.php?gpu=RTX+A2000+Laptop+GPU": {
+   "at": "2026-12-19T18:32:46+00:00",
+   "kind": "gpu",
+   "name": "RTX A2000 Laptop GPU",
+   "score": 9383
   }
  },
- "updated_at": "2026-12-19T10:10:30+00:00",
+ "updated_at": "2026-12-19T18:32:48+00:00",
  "version": 1
 }
