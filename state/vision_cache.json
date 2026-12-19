@@ -43,6 +43,12 @@
    "evidence": "Gyári magyar QWERTZ kiosztás külön í, ő, ű, é, á és egyéb ékezetes billentyűkkel.",
    "layout": "hu"
   },
+  "90c8174bb7d744f2f3ad": {
+   "at": "2026-12-19T22:15:39+00:00",
+   "confidence": 0.99,
+   "evidence": "Gyári magyar kiosztás látható a dedikált í, ö, ü, ó, ő, ú, é, á, ű karakterekkel.",
+   "layout": "hu"
+  },
   "9416c1d99ba4f79f857d": {
    "at": "2026-12-18T22:52:18+00:00",
    "confidence": 0.95,
@@ -102,6 +108,6 @@
    "layout": "foreign"
   }
  },
- "updated_at": "2026-12-19T18:32:42+00:00",
+ "updated_at": "2026-12-19T22:16:40+00:00",
  "version": 1
 }

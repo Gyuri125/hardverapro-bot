@@ -150,6 +150,12 @@
    "name": "Intel Core i7-13620H",
    "score": 23085
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i7-13650": {
+   "at": "2026-12-19T22:16:41+00:00",
+   "kind": "cpu",
+   "name": "Intel Core i7-13650HX",
+   "score": 29794
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i7-13650HX": {
    "at": "2026-12-09T18:28:28+00:00",
    "kind": "cpu",
@@ -217,6 +223,6 @@
    "score": 9383
   }
  },
- "updated_at": "2026-12-19T18:51:56+00:00",
+ "updated_at": "2026-12-19T22:16:41+00:00",
  "version": 1
 }
