@@ -72,6 +72,12 @@
    "name": "AMD Ryzen 9 7945HX3D",
    "score": 57442
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+9+8945H": {
+   "at": "2026-12-19T18:51:56+00:00",
+   "kind": "cpu",
+   "name": "AMD Ryzen 9 8945HX",
+   "score": 51462
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+AI+5+340": {
    "at": "2026-12-14T08:40:37+00:00",
    "kind": "cpu",
@@ -211,6 +217,6 @@
    "score": 9383
   }
  },
- "updated_at": "2026-12-19T18:32:48+00:00",
+ "updated_at": "2026-12-19T18:51:56+00:00",
  "version": 1
 }
