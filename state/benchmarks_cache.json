@@ -102,6 +102,12 @@
    "name": "Intel Core 7 240H",
    "score": 23897
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+Ultra+7+155H": {
+   "at": "2026-12-20T10:26:26+00:00",
+   "kind": "cpu",
+   "name": "Intel Core Ultra 7 155H",
+   "score": 24385
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+Ultra+9+288V": {
    "at": "2026-12-19T18:32:48+00:00",
    "kind": "cpu",
@@ -229,6 +235,6 @@
    "score": 9383
   }
  },
- "updated_at": "2026-12-20T10:13:38+00:00",
+ "updated_at": "2026-12-20T10:26:26+00:00",
  "version": 1
 }
