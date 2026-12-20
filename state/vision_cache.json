@@ -37,6 +37,12 @@
    "evidence": "Gyári magyar kiosztás külön í, ő, ű gombokkal és QWERTZ elrendezéssel.",
    "layout": "hu"
   },
+  "53f3a0166a467c102bee": {
+   "at": "2026-12-20T18:30:39+00:00",
+   "confidence": 0.99,
+   "evidence": "A számsoron és egyéb billentyűkön cseh/szlovák karakterek (ě, š, č, ř, ž, ů) találhatók ő és ű helyett.",
+   "layout": "foreign"
+  },
   "667a4540c6ac95d9845a": {
    "at": "2026-12-16T19:30:27+00:00",
    "confidence": 1.0,
@@ -54,6 +60,12 @@
    "confidence": 0.95,
    "evidence": "Egysoros Enter billentyű és amerikai (US) angol kiosztás ékezetes karakterek nélkül.",
    "layout": "foreign"
+  },
+  "9b5f49ce9cbf04d65017": {
+   "at": "2026-12-20T18:30:44+00:00",
+   "confidence": 1.0,
+   "evidence": "Gyári magyar kiosztás látható az í, ő, ű, é, á, ö, ü, ó billentyűkkel.",
+   "layout": "hu"
   },
   "b57e7355be6c2bc5351d": {
    "at": "2026-12-18T10:37:30+00:00",
@@ -108,6 +120,6 @@
    "layout": "foreign"
   }
  },
- "updated_at": "2026-12-19T22:16:40+00:00",
+ "updated_at": "2026-12-20T18:30:44+00:00",
  "version": 1
 }
