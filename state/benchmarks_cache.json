@@ -48,6 +48,12 @@
    "name": "AMD Ryzen 7 7435HS",
    "score": 22452
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+7+7445HS": {
+   "at": "2026-12-20T10:13:37+00:00",
+   "kind": "cpu",
+   "name": "AMD Ryzen 7 7445HS",
+   "score": 18413
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+7+7735HS": {
    "at": "2026-12-13T19:11:00+00:00",
    "kind": "cpu",
@@ -223,6 +229,6 @@
    "score": 9383
   }
  },
- "updated_at": "2026-12-19T22:16:41+00:00",
+ "updated_at": "2026-12-20T10:13:38+00:00",
  "version": 1
 }
