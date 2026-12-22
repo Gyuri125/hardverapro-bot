@@ -1581,11 +1581,11 @@
   },
   "7851629": {
    "first_seen": "2026-12-18T10:37:47+00:00",
-   "notified_at": "2026-12-18T10:37:47+00:00",
-   "price": 350000,
-   "profile": "RTX 5050 / 4060 – 400 alatt",
-   "score": 73,
-   "title": "Lenovo LOQ // Ryzen 5 220 / 32GB DDR5 5600Mhz / RTX 5050 8GB / 1TB NVME SSD / 2028-ig Premium Gari",
+   "notified_at": "2026-12-22T12:08:30+00:00",
+   "price": 300000,
+   "profile": "RTX 5050 / 4060 – 450 alatt",
+   "score": 75,
+   "title": "Lenovo LOQ // Ryzen 5 220 / 16GB DDR5 5600Mhz / RTX 5050 8GB / 1TB NVME SSD / 2028-ig Premium Gari",
    "url": "https://hardverapro.hu/apro/lenovo_loq_ryzen_5_220_32gb_ddr5_5600mhz_rtx_5050_2/friss.html"
   },
   "7852418": {
@@ -1795,12 +1795,21 @@
    "score": 67,
    "title": "MSI KATANA 17,3\" QHD i7 14650HX RTX 5070 8GB",
    "url": "https://hardverapro.hu/apro/msi_katana_17_3_qhd_i7_14650hx_rtx_5070_8gb/friss.html"
+  },
+  "7861677": {
+   "first_seen": "2026-12-22T12:08:30+00:00",
+   "notified_at": "2026-12-22T12:08:30+00:00",
+   "price": 319990,
+   "profile": "RTX 5060 / 5070 – 500 alatt",
+   "score": 66,
+   "title": "ÚJSZERŰ! MSI Cyborg Gaming Notebook - i7 13620H - RTX 5060 8GB - 16GB DDR5 - 512GB Nvme SSD - 144Hz",
+   "url": "https://hardverapro.hu/apro/msi_cyborg_gaming_notebook_i7_13620h_rtx_5060_8gb/friss.html"
   }
  },
  "meta": {
   "last_summary": "2026-12-21"
  },
- "updated_at": "2026-12-22T11:41:57+00:00",
+ "updated_at": "2026-12-22T12:08:30+00:00",
  "version": 1,
  "watched": {
   "7803433": {
