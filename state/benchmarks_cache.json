@@ -180,6 +180,12 @@
    "name": "Intel Core i7-14650HX",
    "score": 33226
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i9-12900H": {
+   "at": "2026-12-23T20:14:21+00:00",
+   "kind": "cpu",
+   "name": "Intel Core i9-12900HX",
+   "score": 32698
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i9-13900HX": {
    "at": "2026-12-15T07:05:23+00:00",
    "kind": "cpu",
@@ -235,6 +241,6 @@
    "score": 9383
   }
  },
- "updated_at": "2026-12-20T10:26:26+00:00",
+ "updated_at": "2026-12-23T20:14:21+00:00",
  "version": 1
 }
