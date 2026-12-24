@@ -19,6 +19,13 @@
    "evidence": "Német QWERTZ kiosztás, a P mellett Ü, az L mellett Ö és Ä betűkkel.",
    "layout": "foreign"
   },
+  "15c9e5523dd54e2fa3d4": {
+   "at": "2026-12-24T20:01:12+00:00",
+   "condition_note": "Eredeti dobozában",
+   "confidence": 0.0,
+   "evidence": "A laptop lecsukva fekszik a dobozában, a billentyűzet egyáltalán nem látható.",
+   "layout": "unclear"
+  },
   "2248fdab6345b9c7510d": {
    "at": "2026-12-19T10:09:15+00:00",
    "confidence": 1.0,
@@ -48,6 +55,12 @@
    "confidence": 1.0,
    "evidence": "Gyári magyar QWERTZ kiosztás külön í, ő, ű, é, á és egyéb ékezetes billentyűkkel.",
    "layout": "hu"
+  },
+  "724d4cf81bfdf73dac39": {
+   "at": "2026-12-24T20:02:42+00:00",
+   "confidence": 0.95,
+   "evidence": "Egysoros Enter billentyű és angol ANSI kiosztás látható, nincsenek magyar ékezetes karakterek.",
+   "layout": "foreign"
   },
   "90c8174bb7d744f2f3ad": {
    "at": "2026-12-19T22:15:39+00:00",
@@ -86,6 +99,13 @@
    "evidence": "The laptop has a factory Hungarian QWERTZ layout with dedicated í, ő, and ű keys alongside an ISO Enter key.",
    "layout": "hu"
   },
+  "cfc0efd990f7ecb1716f": {
+   "at": "2026-12-24T20:02:04+00:00",
+   "condition_note": "Kisebb karc a fedlapon",
+   "confidence": 0.98,
+   "evidence": "Cseh/szlovák kiosztású billentyűzet a számsoron lévő č, š, ž és ékezetes karakterekkel.",
+   "layout": "foreign"
+  },
   "da37a5d8ec820a409289": {
    "at": "2026-12-18T10:37:42+00:00",
    "confidence": 0.98,
@@ -120,6 +140,6 @@
    "layout": "foreign"
   }
  },
- "updated_at": "2026-12-20T18:30:44+00:00",
+ "updated_at": "2026-12-24T20:02:42+00:00",
  "version": 1
 }

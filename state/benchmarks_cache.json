@@ -72,6 +72,12 @@
    "name": "AMD Ryzen 7 8845HS",
    "score": 28226
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+9+7845HX": {
+   "at": "2026-12-24T20:02:43+00:00",
+   "kind": "cpu",
+   "name": "AMD Ryzen 9 7845HX",
+   "score": 44139
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+9+7945HX": {
    "at": "2026-12-19T18:32:43+00:00",
    "kind": "cpu",
@@ -241,6 +247,6 @@
    "score": 9383
   }
  },
- "updated_at": "2026-12-23T20:14:21+00:00",
+ "updated_at": "2026-12-24T20:02:43+00:00",
  "version": 1
 }

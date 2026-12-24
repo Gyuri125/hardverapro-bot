@@ -1822,12 +1822,41 @@
    "score": 70,
    "title": "Eladó ASUS ROG Zephyrus M16 i9 / RTX 3060 / 16GB DDR5 / 165Hz",
    "url": "https://hardverapro.hu/apro/elado_asus_rog_zephyrus_m16_i9_rtx_3060_16gb_ddr5/friss.html"
+  },
+  "7863720": {
+   "excluded": true,
+   "first_seen": "2026-12-24T20:02:42+00:00",
+   "notified_at": null,
+   "price": 370000,
+   "profile": "RTX 5050 / 4060 – 450 alatt",
+   "score": 63,
+   "title": "ACER Nitro 5 - Bontatlan, 36 hó garancia",
+   "url": "https://hardverapro.hu/apro/acer_nitro_anv15-a31-r8f6_gamer_laptop/friss.html"
+  },
+  "7864027": {
+   "excluded": true,
+   "first_seen": "2026-12-24T20:02:42+00:00",
+   "notified_at": null,
+   "price": 515000,
+   "profile": "RTX 5060 / 5070 – 500 alatt",
+   "score": 77,
+   "title": "Eladó Lenovo LOQ 15IRX10 83JE0124HV",
+   "url": "https://hardverapro.hu/apro/elado_lenovo_loq_15irx10_83je0124hv/friss.html"
+  },
+  "7864423": {
+   "first_seen": "2026-12-24T20:02:43+00:00",
+   "notified_at": "2026-12-24T20:02:43+00:00",
+   "price": 490000,
+   "profile": "RTX 4070 / 4080 – 500 alatt",
+   "score": 83,
+   "title": "ASUS TUF Gaming A16 FA607PI-QT037 eladó",
+   "url": "https://hardverapro.hu/apro/asus_tuf_gaming_a16_fa607pi-qt037_elado/friss.html"
   }
  },
  "meta": {
-  "last_summary": "2026-12-23"
+  "last_summary": "2026-12-24"
  },
- "updated_at": "2026-12-23T20:14:21+00:00",
+ "updated_at": "2026-12-24T20:02:43+00:00",
  "version": 1,
  "watched": {
   "7803433": {
