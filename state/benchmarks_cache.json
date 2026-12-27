@@ -78,6 +78,12 @@
    "name": "AMD Ryzen 9 7845HX",
    "score": 44139
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+9+7940HS": {
+   "at": "2026-12-27T18:54:52+00:00",
+   "kind": "cpu",
+   "name": "AMD Ryzen 9 7940HS",
+   "score": 29675
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+9+7945HX": {
    "at": "2026-12-19T18:32:43+00:00",
    "kind": "cpu",
@@ -247,6 +253,6 @@
    "score": 9383
   }
  },
- "updated_at": "2026-12-24T20:02:43+00:00",
+ "updated_at": "2026-12-27T18:54:52+00:00",
  "version": 1
 }
