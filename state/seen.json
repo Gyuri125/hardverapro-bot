@@ -1371,10 +1371,10 @@
   },
   "7836360": {
    "first_seen": "2026-12-14T08:40:39+00:00",
-   "notified_at": "2026-12-14T08:40:39+00:00",
-   "price": 375000,
-   "profile": "RTX 5050 / 4060 – 400 alatt",
-   "score": 60,
+   "notified_at": "2026-12-29T21:16:57+00:00",
+   "price": 330000,
+   "profile": "RTX 5050 / 4060 – 450 alatt",
+   "score": 68,
    "title": "Hp victus 15 Gamer laptop Rtx 5050 8 GB, 24 gb DDR5 5600 Mhz RAM 34 hó garancia",
    "url": "https://hardverapro.hu/apro/hp_victus_15_gamer_laptop_rtx_5050_8_gb_24_gb_ddr5/friss.html"
   },
@@ -1959,12 +1959,31 @@
    "score": 66,
    "title": "MSI Cyborg 15 laptop",
    "url": "https://hardverapro.hu/apro/msi_cyborg_15_laptop/friss.html"
+  },
+  "7870462": {
+   "first_seen": "2026-12-29T21:16:57+00:00",
+   "notified_at": "2026-12-29T21:16:57+00:00",
+   "price": 299000,
+   "profile": "RTX 5050 / 4060 – 450 alatt",
+   "score": 70,
+   "title": "ACER PREDATOR HELIOS NEO 16\" - I9 13900HX - RTX 4060 140W - 16GB DDR5 - 512GB NVME SSD",
+   "url": "https://hardverapro.hu/apro/acer_predator_helios_neo_16_i9_13900hx_rtx_4060_14/friss.html"
+  },
+  "7870532": {
+   "excluded": true,
+   "first_seen": "2026-12-29T21:16:57+00:00",
+   "notified_at": null,
+   "price": 450000,
+   "profile": "OLED bármilyen gép – 500 alatt",
+   "score": 85,
+   "title": "ASUS VivoBook S M5606WA-MX034WS Laptop (16\" 3,2k OLED/Ryzen9/32GB/1024 GB SSD/Win11H)",
+   "url": "https://hardverapro.hu/apro/asus_vivobook_s_m5606wa-mx034ws_laptop_16_3_2k_ole/friss.html"
   }
  },
  "meta": {
-  "last_summary": "2026-12-28"
+  "last_summary": "2026-12-29"
  },
- "updated_at": "2026-12-29T12:40:48+00:00",
+ "updated_at": "2026-12-29T21:16:57+00:00",
  "version": 1,
  "watched": {
   "7803433": {

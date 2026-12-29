@@ -56,6 +56,13 @@
    "evidence": "Gyári magyar QWERTZ kiosztás külön í, ő, ű, é, á és egyéb ékezetes billentyűkkel.",
    "layout": "hu"
   },
+  "6af3714193a1c359628f": {
+   "at": "2026-12-29T21:16:49+00:00",
+   "condition_note": "Gyári doboz látható",
+   "confidence": 0.85,
+   "evidence": "A bal oldali Shift hosszú ANSI méretű dedikált í betű nélkül, nem magyar kiosztású.",
+   "layout": "foreign"
+  },
   "724d4cf81bfdf73dac39": {
    "at": "2026-12-24T20:02:42+00:00",
    "confidence": 0.95,
@@ -140,6 +147,6 @@
    "layout": "foreign"
   }
  },
- "updated_at": "2026-12-24T20:02:42+00:00",
+ "updated_at": "2026-12-29T21:16:57+00:00",
  "version": 1
 }
