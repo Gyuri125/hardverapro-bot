@@ -66,6 +66,12 @@
    "name": "AMD Ryzen 7 7840HS",
    "score": 28168
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+7+7840HX": {
+   "at": "2026-12-30T20:48:39+00:00",
+   "kind": "cpu",
+   "name": "AMD Ryzen 7 7840HX",
+   "score": 41588
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+7+8845HS": {
    "at": "2026-12-18T19:00:21+00:00",
    "kind": "cpu",
@@ -216,6 +222,12 @@
    "name": "GeForce RTX 3060 Laptop GPU",
    "score": 13090
   },
+  "https://www.videocardbenchmark.net/gpu.php?gpu=GeForce+RTX+3070+Laptop+GPU": {
+   "at": "2026-12-30T20:48:40+00:00",
+   "kind": "gpu",
+   "name": "GeForce RTX 3070 Laptop GPU",
+   "score": 14996
+  },
   "https://www.videocardbenchmark.net/gpu.php?gpu=GeForce+RTX+4050+Laptop+GPU": {
    "at": "2026-12-09T18:28:30+00:00",
    "kind": "gpu",
@@ -253,6 +265,6 @@
    "score": 9383
   }
  },
- "updated_at": "2026-12-27T18:54:52+00:00",
+ "updated_at": "2026-12-30T20:48:40+00:00",
  "version": 1
 }
