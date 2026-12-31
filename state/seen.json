@@ -1063,6 +1063,16 @@
    "title": "MSI CYBORG 15 // i7-13620H // 16GB RAM // 512GB SSD // RTX 4060",
    "url": "https://hardverapro.hu/apro/msi_cyborg_15_i7-13620h_16gb_ram_512gb_ssd_rtx_406/friss.html"
   },
+  "7817571": {
+   "excluded": true,
+   "first_seen": "2026-12-31T21:05:09+00:00",
+   "notified_at": null,
+   "price": 449990,
+   "profile": "RTX 5060 / 5070 – 500 alatt",
+   "score": 80,
+   "title": "Garanciális Dell Alienware Aurora // Intel Core 7 240H // 32GB DDR5 RAM // 1TB SSD // RTX 5060",
+   "url": "https://hardverapro.hu/apro/garancialis_dell_alienware_aurora_intel_core_7_240/friss.html"
+  },
   "7818390": {
    "first_seen": "2026-11-28T13:06:26+00:00",
    "notified_at": "2026-11-28T13:06:26+00:00",
@@ -2073,7 +2083,7 @@
  "meta": {
   "last_summary": "2026-12-31"
  },
- "updated_at": "2026-12-31T20:57:37+00:00",
+ "updated_at": "2026-12-31T21:05:09+00:00",
  "version": 1,
  "watched": {
   "7803433": {

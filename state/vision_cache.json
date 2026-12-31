@@ -50,6 +50,12 @@
    "evidence": "A számsoron és egyéb billentyűkön cseh/szlovák karakterek (ě, š, č, ř, ž, ů) találhatók ő és ű helyett.",
    "layout": "foreign"
   },
+  "55b7512cb84ce8120742": {
+   "at": "2026-12-31T21:05:09+00:00",
+   "confidence": 1.0,
+   "evidence": "Angol ANSI kiosztás egysoros Enterrel és ékezetes karakterek nélkül.",
+   "layout": "foreign"
+  },
   "667a4540c6ac95d9845a": {
    "at": "2026-12-16T19:30:27+00:00",
    "confidence": 1.0,
@@ -147,6 +153,6 @@
    "layout": "foreign"
   }
  },
- "updated_at": "2026-12-29T21:16:57+00:00",
+ "updated_at": "2026-12-31T21:05:09+00:00",
  "version": 1
 }
