@@ -23,6 +23,7 @@ class Specs:
     cpu: str | None = None
     cpu_cores: int | None = None
     cpu_threads: int | None = None
+    cpu_tdp_w: int | None = None
     ram_gb: int | None = None
     storage_gb: int | None = None
     refresh_hz: int | None = None
@@ -32,12 +33,14 @@ class Specs:
     cpu_year: int | None = None  # a processzor platformjának éve (kb.)
     nits: int | None = None  # kijelző fényereje
     gamut: str | None = None  # pl. "100% sRGB"
+    ports: list[str] = field(default_factory=list)  # pl. ["USB-C (PD)", "USB-A", "RJ45", "HDMI"]
     notes: list[str] = field(default_factory=list)  # fontos részletek a leírásból
     keyboard: str | None = None  # "hu" | "foreign" | None (ismeretlen)
     keyboard_source: str | None = None  # "text" | "photo"
     keyboard_note: str | None = None  # pl. "matricás", "fotó alapján"
     is_new: bool = False
     warranty: bool = False
+    warranty_type: str | None = None  # "gyári" | "bolti" | None
 
     def summary(self) -> str:
         """Rövid, emberi összefoglaló a Discord üzenethez."""
@@ -80,7 +83,9 @@ class Specs:
         if self.is_new:
             parts.append("ÚJ")
         if self.warranty:
-            parts.append("garanciás")
+            parts.append(
+                f"{self.warranty_type} garancia" if self.warranty_type else "garanciás"
+            )
         return " · ".join(parts)
 
     def screen_line(self) -> str:

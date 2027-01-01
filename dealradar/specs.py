@@ -92,6 +92,33 @@ GPU_TGP_NEAR_RE = re.compile(
     r"\b(?:rtx|gtx|rx)\s*(?:studio\s*)?-?\s*[a-z]?\d{3,4}[^.\n]{0,30}?\b(\d{2,3})\s*w\b",
     re.I,
 )
+CPU_TDP_RE = re.compile(
+    r"(?:\btdp\b[^0-9\n]{0,12}(\d{2,3})\s*w\b|\b(\d{2,3})\s*w\s*\btdp\b)", re.I
+)
+FACTORY_WARRANTY_RE = re.compile(
+    r"\b(?:gyari|gyartoi|hivatalos)\s+(?:garanci|gari|jotallas)|"
+    r"\b(?:garanci|gari|jotallas)\w*[^.,;\n]{0,20}\b(?:gyari|gyartoi|hivatalos)\b|"
+    r"\b(?:premium\s+care|pro\s*support|on-?site\s+(?:garanci|gari)|"
+    r"alza|media\s*markt|mediamarkt|euronics|ipon|pcx|aqua|emag|notebook\.hu|bestbyte)\b"
+)
+SHOP_WARRANTY_RE = re.compile(
+    r"\b(?:bolti|uzleti|sajat|uzletunk|ceges)\s+(?:garanci|gari|jotallas)|"
+    r"\b(?:garanci|gari|jotallas)\w*\s*[:\-]?\s*(?:bolti|uzleti|sajat|ceges)\b"
+)
+_THUNDERBOLT_RE = re.compile(r"\b(?:thunderbolt|tb)\s*([345])\b|\bthunderbolt\b")
+_USB4_RE = re.compile(r"\busb\s*-?\s*4(?:\.0)?\b")
+_USBC_RE = re.compile(r"\busb\s*-?\s*c\b|\btype\s*-?\s*c\b")
+_USBA_RE = re.compile(
+    r"\busb\s*-?\s*a\b|\busb\s*(?:3\.[012]|3\.x|2\.0)(?!\s*(?:type\s*-?\s*c|-?\s*c\b|gen\s*\d\s*(?:type\s*-?\s*c|-?\s*c\b)))"
+)
+_RJ45_RE = re.compile(
+    r"\brj\s*-?\s*45\b|\bethernet\b|\bgigabit\s+lan\b|\blan\s+(?:port|csatlakozo)\b"
+)
+_HDMI_RE = re.compile(r"\bhdmi(?:\s*(2\.[01]))?\b")
+_DP_RE = re.compile(r"\bdisplay\s*port\b|\bmini\s*-?\s*dp\b")
+_SD_RE = re.compile(
+    r"\b(?:micro\s*)?sd\s*(?:kartya)?\s*olvaso\b|\bsd\s+card\b|\bcard\s*reader\b"
+)
 LOW_TGP_CHASSIS_RE = re.compile(
     r"\bmsi\s+(?:\d{2}\s+)?(?:thin|cyborg|gf63)\b|"
     r"\b(?:thin\s+gf63|thin\s+15|thin\s+a15|cyborg\s+14|cyborg\s+15|cyborg\s+a1[345])\b",
@@ -581,6 +608,100 @@ def _has_warranty(text: str) -> bool:
     return not re.search(r"(garanci\w*|gari)\s*nelkul", n)
 
 
+def _warranty_type(text: str, has_warranty: bool) -> str | None:
+    if not has_warranty:
+        return None
+    n = norm(text)
+    for match in FACTORY_WARRANTY_RE.finditer(n):
+        before = n[max(0, match.start() - 10) : match.start()]
+        if re.search(r"\b(nem|nincs)\s*$", before):
+            continue
+        if re.search(r"\b(nem|nincs)\s+(?:gyari|gyartoi|hivatalos)", match.group(0)):
+            continue
+        return "gyári"
+    if SHOP_WARRANTY_RE.search(n):
+        return "bolti"
+    return None
+
+
+def _find_cpu_tdp(text: str) -> int | None:
+    for match in CPU_TDP_RE.finditer(text):
+        raw = match.group(1) or (
+            match.group(2) if match.lastindex and match.lastindex >= 2 else None
+        )
+        if not raw:
+            continue
+        before = norm(text[max(0, match.start() - 20) : match.start()])
+        after = norm(text[match.end() : match.end() + 20])
+        if re.search(r"\b(gpu|rtx|gtx|rx|tgp|vga)\b", before):
+            continue
+        if re.search(r"^\s*(?:tolto|tap|adapter|akku|wh\b|pd\b)", after):
+            continue
+        watts = int(raw)
+        if 9 <= watts <= 115:
+            return watts
+    return None
+
+
+def _is_negated_port(n: str, start: int, end: int) -> bool:
+    before = n[max(0, start - 14) : start]
+    after = n[end : end + 14]
+    if re.search(r"\b(nincs|nem|hianyzik|no)\b\s*$", before):
+        return True
+    if re.match(r"^\s*nelkul\b", after):
+        return True
+    return False
+
+
+def _find_ports(text: str) -> list[str]:
+    n = norm(text)
+    ports: list[str] = []
+
+    tb = _THUNDERBOLT_RE.search(n)
+    if tb and not _is_negated_port(n, tb.start(), tb.end()):
+        ver = tb.group(1)
+        ports.append(f"Thunderbolt {ver}" if ver else "Thunderbolt")
+
+    usb4 = _USB4_RE.search(n)
+    if usb4 and not _is_negated_port(n, usb4.start(), usb4.end()):
+        ports.append("USB4")
+
+    for usbc in _USBC_RE.finditer(n):
+        if _is_negated_port(n, usbc.start(), usbc.end()):
+            continue
+        window = n[max(0, usbc.start() - 10) : usbc.end() + 28]
+        if re.search(r"\b(?:pd|power\s*delivery)\b", window):
+            ports.append("USB-C (PD)")
+        else:
+            ports.append("USB-C")
+        break
+
+    for usba in _USBA_RE.finditer(n):
+        if _is_negated_port(n, usba.start(), usba.end()):
+            continue
+        ports.append("USB-A")
+        break
+
+    rj45 = _RJ45_RE.search(n)
+    if rj45 and not _is_negated_port(n, rj45.start(), rj45.end()):
+        ports.append("RJ45")
+
+    hdmi = _HDMI_RE.search(n)
+    if hdmi and not _is_negated_port(n, hdmi.start(), hdmi.end()):
+        ver = hdmi.group(1)
+        ports.append(f"HDMI {ver}" if ver else "HDMI")
+
+    dp = _DP_RE.search(n)
+    if dp and not _is_negated_port(n, dp.start(), dp.end()):
+        ports.append("DisplayPort")
+
+    sd = _SD_RE.search(n)
+    if sd and not _is_negated_port(n, sd.start(), sd.end()):
+        ports.append("SD olvasó")
+
+    return ports
+
+
 def _is_new(text: str) -> bool:
     n = norm(text)
     if "bontatlan" in n or "vadonatuj" in n or "uj, bontatlan" in n:
@@ -750,6 +871,8 @@ def extract(text: str, title: str | None = None) -> Specs:
         gamut_name = "sRGB" if gamut_name.lower() == "srgb" else gamut_name.upper()
         gamut = f"{gamut_match.group(1)}% {gamut_name}"
 
+    warranty = _has_warranty(clean_text)
+    warranty_type = _warranty_type(clean_text, warranty)
     return Specs(
         gpus=gpus,
         gpu_vram_gb=gpu_vram,
@@ -758,10 +881,12 @@ def extract(text: str, title: str | None = None) -> Specs:
         cpu=cpu,
         cpu_cores=cores,
         cpu_threads=threads,
+        cpu_tdp_w=_find_cpu_tdp(clean_text),
         cpu_year=_cpu_year(cpu),
         memory_gen=_memory_gen(clean_text),
         nits=nits,
         gamut=gamut,
+        ports=_find_ports(clean_text),
         notes=_find_notes(clean_text),
         ram_gb=ram,
         storage_gb=storage,
@@ -772,7 +897,8 @@ def extract(text: str, title: str | None = None) -> Specs:
         keyboard_source=keyboard.source,
         keyboard_note=keyboard.note,
         is_new=_is_new(clean_text),
-        warranty=_has_warranty(clean_text),
+        warranty=warranty,
+        warranty_type=warranty_type,
     )
 
 

@@ -80,7 +80,7 @@ GitHub Actions (every 3h UTC + backup slot)
 | `config.py` | YAML config loading, validation, dataclasses, and `.env` loader |
 | `fetch.py` | Polite serial HTTP client (`1.5 s` delay, `4 s → 8 s → 16 s` backoff for `429`/`503`, optional HTML cache) |
 | `parse.py` | Hardverapró list/detail HTML parsing (price, seller ratings & negatives, account age, shipping, images) |
-| `specs.py` | Accent-insensitive Hungarian spec extraction, boilerplate stripping, workstation GPUs, business model-code screen sizes, VRAM/TGP, cores/threads, warranty, battery, defects |
+| `specs.py` | Accent-insensitive Hungarian spec extraction, boilerplate stripping, workstation GPUs, business model-code screen sizes, VRAM/TGP, CPU cores/threads/TDP, ports (`USB-C`/`PD`/`Thunderbolt`/`USB-A`/`RJ45`/`HDMI`/`DP`/`SD`), factory vs. shop warranty, battery, defects |
 | `models.py` | `Specs`, `Listing`, `Hit` dataclasses, workstation & consumer GPU tiers, known laptop VRAM map |
 | `rules.py` | Canonical `filter_reason()` + `passes_filters()`, profile matching, market median helper, `sweet_spot` 0–100 rubric & classic fallback scorer |
 | `state.py` | `SeenState` (notified, excluded, watched price-drop tracking) and `MarketPriceHistory` (rolling 30-day medians) |

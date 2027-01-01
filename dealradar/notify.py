@@ -63,10 +63,15 @@ def _cpu_field(hit: Hit) -> str:
     url = cpu_manufacturer_url(cpu)
     name = _label(cpu)
     value = f"[{name}]({url})" if url else name
+    cpu_meta: list[str] = []
     if hit.listing.specs.cpu_cores and hit.listing.specs.cpu_threads:
-        value += f"\n{hit.listing.specs.cpu_cores} mag / {hit.listing.specs.cpu_threads} szál"
+        cpu_meta.append(f"{hit.listing.specs.cpu_cores} mag / {hit.listing.specs.cpu_threads} szál")
     elif hit.listing.specs.cpu_cores:
-        value += f"\n{hit.listing.specs.cpu_cores} mag"
+        cpu_meta.append(f"{hit.listing.specs.cpu_cores} mag")
+    if hit.listing.specs.cpu_tdp_w:
+        cpu_meta.append(f"{hit.listing.specs.cpu_tdp_w}W TDP")
+    if cpu_meta:
+        value += "\n" + " · ".join(cpu_meta)
     if hit.cpu_bench:
         score = _markdown_number(hit.cpu_bench.score)
         value += f"\nCPU Mark: **[{score}]({hit.cpu_bench.url})**"
@@ -175,6 +180,19 @@ def _screen_field(hit: Hit) -> str | None:
     return value
 
 
+def _value_field(hit: Hit) -> str | None:
+    price = hit.listing.price
+    if not price or price <= 0:
+        return None
+    per_100k = price / 100_000
+    parts: list[str] = []
+    if hit.cpu_bench and hit.cpu_bench.score:
+        parts.append(f"CPU: **{_markdown_number(round(hit.cpu_bench.score / per_100k))}** / 100e Ft")
+    if hit.gpu_bench and hit.gpu_bench.score:
+        parts.append(f"GPU: **{_markdown_number(round(hit.gpu_bench.score / per_100k))}** / 100e Ft")
+    return " · ".join(parts) if parts else None
+
+
 def build_embed(hit: Hit) -> dict:
     listing = hit.listing
     specs = listing.specs
@@ -214,6 +232,15 @@ def build_embed(hit: Hit) -> dict:
     if screen_value:
         fields.insert(
             6, {"name": "Kijelző", "value": _truncate(screen_value, 1024), "inline": False}
+        )
+
+    value_text = _value_field(hit)
+    if value_text:
+        fields.append({"name": "Ár/érték", "value": value_text, "inline": False})
+
+    if specs.ports:
+        fields.append(
+            {"name": "Portok", "value": _truncate(" · ".join(specs.ports), 500), "inline": False}
         )
 
     if hit.suspiciously_cheap and listing.price and hit.market_median:
