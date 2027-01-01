@@ -8,7 +8,7 @@
 Serverless laptop deal scanner for [Hardverapró](https://hardverapro.hu), the
 largest Hungarian classifieds marketplace.
 
-The bot runs on GitHub Actions across **4 daily windows**, scans both consumer
+The bot runs on GitHub Actions every **3 hours (8 daily windows)**, scans both consumer
 gaming laptops and business/workstation machines (`Quadro`, `RTX A`, `RTX Ada`,
 `RTX PRO`), scores every candidate on a transparent **0–100** rubric against your
 exact dream configuration, enriches matches with PassMark benchmarks and
@@ -57,7 +57,7 @@ Deploy your own instance in about 3 minutes:
 ## How it works
 
 ```text
-GitHub Actions (4 daily UTC windows + backup slot)
+GitHub Actions (every 3h UTC + backup slot)
    │
    ├── fetch public category pages (organic paging) ... dealradar/fetch.py
    ├── parse listing cards ............................ dealradar/parse.py
@@ -168,7 +168,7 @@ Everything lives in [`config.yaml`](config.yaml) (commented in Hungarian to matc
 | `min_score` | `50` | Minimum score to notify |
 | `max_notifications` | `20` | Maximum alerts delivered per run (ranked highest first) |
 | `daily_summary` / `daily_summary_hour` | `true` / `18` | Daily digest posted once after this UTC hour |
-| `deep_scan` / `deep_scan_limit` | `true` / `60` | Download detail pages for shortlisted candidates |
+| `deep_scan` / `deep_scan_limit` | `true` / `80` | Download detail pages for shortlisted candidates |
 | `state_file` | `state/seen.json` | Main state path (other state files live in the same directory) |
 | `state_retention_days` | `60` | Retention window for seen & watched ads |
 | `renotify_price_drop_percent` | `10` | Re-notify when a seen or watched ad drops by this percentage |
@@ -361,7 +361,7 @@ All tests run completely offline using real Hardverapró HTML snapshots in `test
 
 ## Magyar összefoglaló
 
-A **`hardverapro-bot`** egy szervermentes Hardverapró-figyelő, amely GitHub Actionsön fut naponta **négy idősávban** (tartalék futással), és Discordra küldi a beállított szempontok szerint legjobb laptopokat.
+A **`hardverapro-bot`** egy szervermentes Hardverapró-figyelő, amely GitHub Actionsön fut **3 óránként (naponta 8 idősávban)** (tartalék futással), és Discordra küldi a beállított szempontok szerint legjobb laptopokat.
 
 - **Gamer és üzleti/workstation gépek:** felismeri a fogyasztói RTX kártyák mellett a `Quadro`, `RTX A`, `RTX Ada` és `RTX PRO` GPU-kat, a VRAM/TGP adatokat (45W-os széria figyelmeztetéssel), a CPU mag/szál számát, valamint a `Precision`, `Latitude`, `ThinkPad`, `EliteBook`, `ProBook` és `ZBook` 15–17"-os típuskódjait.
 - **Valódi 100/100 Sweet Spot pontozás:** a `config.yaml`-ban lévő `sweet_spot` blokk pontosan az álomgépedhez mér (pl. 6–8+ GB VRAM + 32 GB DDR5 + 8 mag/16 szál + 16" OLED + magyar billentyűzet ≤ 500 000 Ft), és a Discord kártyán a `hiányzik:` sorban azt is megmutatja, miben tér el a hirdetés.

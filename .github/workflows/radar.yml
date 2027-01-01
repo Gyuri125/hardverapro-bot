@@ -1,16 +1,13 @@
 name: Hardverapró deal radar
 
-# Naponta 4 idősávban fut (UTC-ben megadva), plusz egy tartalék idősáv.
+# Naponta 8 idősávban (3 óránként) fut UTC-ben, plusz egy tartalék idősáv.
 on:
   schedule:
-    # GitHub a cron-t UTC-ben értelmezi. Budapest = UTC+1 (tél) / UTC+2 (nyár),
-    # ezért ez kb. 05:15, 10:15, 15:15 és 20:15 helyi idő.
-    #
-    # A masodik sor szandekos tartalek: a GitHub scheduler best-effort,
-    # nagy terhelesnel kihagyhat egy idopontot. A deduplikacio miatt a
-    # tartalek futas nem kuld duplikatumot, csak atveszi a kimaradt idosavot.
-    - cron: "15 4,9,14,19 * * *"
-    - cron: "45 4,9,14,19 * * *"
+    # A bolti óránkénti UP-hullámok miatt a max_pages: 8 (~4–5 óra lefedés)
+    # 3 óránkénti futással ad folytonos, átfedő lefedettséget duplikáció nélkül.
+    # A második sor tartalék: a GitHub scheduler best-effort, kihagyhat egy slotot.
+    - cron: "15 */3 * * *"
+    - cron: "45 */3 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
