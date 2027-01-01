@@ -30,6 +30,12 @@
    "name": "AMD Ryzen 5 8645HS",
    "score": 21894
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+7+170": {
+   "at": "2027-01-01T13:14:52+00:00",
+   "kind": "cpu",
+   "name": "AMD Ryzen 7 170",
+   "score": 20491
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+7+250": {
    "at": "2026-12-12T19:45:01+00:00",
    "kind": "cpu",
@@ -271,6 +277,6 @@
    "score": 9383
   }
  },
- "updated_at": "2026-12-31T12:26:02+00:00",
+ "updated_at": "2027-01-01T13:14:52+00:00",
  "version": 1
 }
