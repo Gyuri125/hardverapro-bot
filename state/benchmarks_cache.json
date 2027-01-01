@@ -6,6 +6,12 @@
    "name": "AMD Ryzen 5 220",
    "score": 18494
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+5+240": {
+   "at": "2027-01-01T23:45:16+00:00",
+   "kind": "cpu",
+   "name": "AMD Ryzen 5 240",
+   "score": 22554
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+5+7235HS": {
    "at": "2026-12-17T22:52:19+00:00",
    "kind": "cpu",
@@ -101,6 +107,12 @@
    "kind": "cpu",
    "name": "AMD Ryzen 9 7945HX3D",
    "score": 57442
+  },
+  "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+9+8940HX": {
+   "at": "2027-01-01T23:45:15+00:00",
+   "kind": "cpu",
+   "name": "AMD Ryzen 9 8940HX",
+   "score": 49221
   },
   "https://www.cpubenchmark.net/cpu.php?cpu=AMD+Ryzen+9+8945H": {
    "at": "2026-12-19T18:51:56+00:00",
@@ -277,6 +289,6 @@
    "score": 9383
   }
  },
- "updated_at": "2027-01-01T13:14:52+00:00",
+ "updated_at": "2027-01-01T23:45:16+00:00",
  "version": 1
 }
