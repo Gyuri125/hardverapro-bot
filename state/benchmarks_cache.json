@@ -198,6 +198,12 @@
    "name": "Intel Core i7-12800HX",
    "score": 30926
   },
+  "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i7-12850HX": {
+   "at": "2027-01-02T00:16:23+00:00",
+   "kind": "cpu",
+   "name": "Intel Core i7-12850HX",
+   "score": 30323
+  },
   "https://www.cpubenchmark.net/cpu.php?cpu=Intel+Core+i7-13620H": {
    "at": "2026-12-17T11:01:58+00:00",
    "kind": "cpu",
@@ -289,6 +295,6 @@
    "score": 9383
   }
  },
- "updated_at": "2027-01-01T23:45:16+00:00",
+ "updated_at": "2027-01-02T00:16:23+00:00",
  "version": 1
 }
