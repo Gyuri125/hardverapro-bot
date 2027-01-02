@@ -119,6 +119,12 @@
    "evidence": "Cseh/szlovák kiosztású billentyűzet a számsoron lévő č, š, ž és ékezetes karakterekkel.",
    "layout": "foreign"
   },
+  "d329e6f8f1b306eee010": {
+   "at": "2027-01-02T07:15:12+00:00",
+   "confidence": 0.95,
+   "evidence": "A billentyűzeten cseh/szlovák karakterek (például Ů és Ú) láthatók magyar ékezetesek helyett.",
+   "layout": "foreign"
+  },
   "da37a5d8ec820a409289": {
    "at": "2026-12-18T10:37:42+00:00",
    "confidence": 0.98,
@@ -153,6 +159,6 @@
    "layout": "foreign"
   }
  },
- "updated_at": "2026-12-31T21:05:09+00:00",
+ "updated_at": "2027-01-02T07:15:12+00:00",
  "version": 1
 }

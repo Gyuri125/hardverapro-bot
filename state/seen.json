@@ -2024,6 +2024,16 @@
    "title": "Lenovo Legion 5 I5 13450HX/RTX 4060/16GB/GARANCIA",
    "url": "https://hardverapro.hu/apro/lenovo_legion_5_i5_13450hx_rtx_4060_16gb_garancia/friss.html"
   },
+  "7868696": {
+   "excluded": true,
+   "first_seen": "2027-01-02T07:15:12+00:00",
+   "notified_at": null,
+   "price": 499000,
+   "profile": "RTX 5060 / 5070 – 500 alatt",
+   "score": 74,
+   "title": "Lenovo LOQ (15IRX10) - Intel Core i7, 24GB, 2TB SSD, RTX 5060",
+   "url": "https://hardverapro.hu/apro/lenovo_loq_15irx10_intel_core_i7_24gb_2tb_ssd_rtx/friss.html"
+  },
   "7869275": {
    "first_seen": "2026-12-28T23:52:41+00:00",
    "notified_at": "2026-12-28T23:52:41+00:00",
@@ -2182,7 +2192,7 @@
  "meta": {
   "last_summary": "2027-01-01"
  },
- "updated_at": "2027-01-02T00:16:23+00:00",
+ "updated_at": "2027-01-02T07:15:12+00:00",
  "version": 1,
  "watched": {
   "7861630": {
